@@ -1,7 +1,8 @@
 import type { University } from "@/lib/types";
 import { universityLogo } from "./university-logos";
 
-type U = Omit<University, "id" | "city" | "currency" | "status" | "logo_url" | "cover_url"> & {
+type U = Omit<University, "id" | "city" | "currency" | "status" | "logo_url" | "cover_url" | "moh_approved"> & {
+  moh_approved?: boolean;
   logo_url?: string | null;
   cover_url?: string | null;
 };
@@ -14,6 +15,7 @@ const u = (x: U): University => ({
   cover_url: x.cover_url ?? null,
   highlights: [],
   eduways_discount_pct: null,
+  moh_approved: false,
   ...x,
   // after the spread so the slug fallback still applies when an entry omits it
   logo_url: x.logo_url ?? universityLogo(x.slug),
@@ -59,7 +61,7 @@ export const universities: University[] = [
     eduways_discount_pct: null,
   }),
   u({
-    slug: "istanbul-university", short_name: "İÜ",
+    slug: "istanbul-university", moh_approved: true, short_name: "İÜ",
     name: { fa: "دانشگاه استانبول", en: "Istanbul University" },
     type: "public", district_id: "dist-fatih", founded: 1453, website: "https://www.istanbul.edu.tr",
     description: {
@@ -75,7 +77,7 @@ export const universities: University[] = [
     eduways_discount_pct: null,
   }),
   u({
-    slug: "istanbul-university-cerrahpasa", short_name: "İÜC",
+    slug: "istanbul-university-cerrahpasa", moh_approved: true, short_name: "İÜC",
     name: { fa: "دانشگاه استانبول-جراح‌پاشا", en: "Istanbul University-Cerrahpaşa" },
     type: "public", district_id: "dist-avcilar", founded: 2018, website: "https://www.iuc.edu.tr",
     description: {
@@ -87,7 +89,7 @@ export const universities: University[] = [
     eduways_discount_pct: null,
   }),
   u({
-    slug: "marmara-university", short_name: "Marmara",
+    slug: "marmara-university", moh_approved: true, short_name: "Marmara",
     name: { fa: "دانشگاه مرمرا", en: "Marmara University" },
     type: "public", district_id: "dist-kadikoy", founded: 1883, website: "https://www.marmara.edu.tr",
     description: {
@@ -161,7 +163,7 @@ export const universities: University[] = [
 
   // ───────────────────────────── FOUNDATION (PRIVATE) ─────────────────────────────
   u({
-    slug: "koc-university", short_name: "Koç",
+    slug: "koc-university", moh_approved: true, short_name: "Koç",
     name: { fa: "دانشگاه کوچ", en: "Koç University" },
     type: "foundation", district_id: "dist-sariyer", founded: 1993, website: "https://www.ku.edu.tr",
     description: {
@@ -296,7 +298,7 @@ export const universities: University[] = [
     eduways_discount_pct: 50,
   }),
   u({
-    slug: "istinye-university", short_name: "İSÜ",
+    slug: "istinye-university", moh_approved: true, short_name: "İSÜ",
     name: { fa: "دانشگاه استینیه", en: "İstinye University" },
     type: "foundation", district_id: "dist-sariyer", founded: 2015, website: "https://www.istinye.edu.tr",
     description: {

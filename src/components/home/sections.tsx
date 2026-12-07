@@ -1,4 +1,5 @@
 import { getLocale, getTranslations } from "next-intl/server";
+import { PostTags } from "@/components/blog/post-tag";
 import { Link } from "@/i18n/navigation";
 import * as Icons from "lucide-react";
 import { ShieldCheck, BadgePercent, Plane, Languages, ArrowUpRight, Quote, MapPin, Diamond } from "lucide-react";
@@ -188,7 +189,7 @@ export async function StoriesSection({ stories }: { stories: (Story & { universi
           </div>
           <Link href="/stories" className="text-sm font-semibold text-accent-300 hover:underline">{t("common.viewAll")}</Link>
         </div>
-        <div className="grid gap-5 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
           {stories.slice(0, 3).map((s, i) => (
             <Reveal key={s.id} delay={i * 0.08}>
               <Link href={`/stories/${s.slug}`} className="flex h-full flex-col rounded-3xl border border-white/10 bg-white/5 p-6 backdrop-blur transition-colors hover:bg-white/10 focus-ring">
@@ -248,13 +249,13 @@ export async function BlogSection({ posts }: { posts: Post[] }) {
     <section className="bg-surface py-20">
       <div className="container-x">
         <SectionHeader title={t("home.blogTitle")} href="/blog" linkLabel={t("common.viewAll")} />
-        <div className="grid gap-5 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
           {posts.slice(0, 3).map((p, i) => (
             <Reveal key={p.id} delay={i * 0.07}>
               <Link href={`/blog/${p.slug}`} className="group flex h-full flex-col card overflow-hidden transition-all hover:-translate-y-1 hover:shadow-lg focus-ring">
                 <div className="h-2 bg-brand-gradient" />
                 <div className="flex flex-1 flex-col p-6">
-                  <div className="flex flex-wrap gap-1.5">{p.tags.slice(0, 2).map((tag) => <Badge key={tag} variant="brand" className="font-en">{tag}</Badge>)}</div>
+                  <PostTags tags={p.tags} limit={2} />
                   <h3 className="mt-3 text-lg font-bold leading-snug group-hover:text-brand-800">{tx(p.title, locale)}</h3>
                   <p className="mt-2 line-clamp-3 flex-1 text-sm leading-7 text-muted">{tx(p.excerpt, locale)}</p>
                   <p className="mt-4 text-xs text-muted">{formatDate(p.published_at, locale)} · {t("blog.readingTime", { minutes: p.reading_minutes ?? 5 })}</p>

@@ -7,6 +7,8 @@ import { formatNumber, tx } from "@/lib/utils";
 import { PageHeader, CtaBanner } from "@/components/layout/page";
 import { WhySection, ProcessSection, StoriesSection } from "@/components/home/sections";
 
+export const revalidate = 3600;
+
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "about" });
@@ -44,7 +46,7 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
               <div key={label} className="card p-6 text-center"><p className="text-4xl font-extrabold tabular text-gradient">{formatNumber(v, loc)}{suf}</p><p className="mt-1 text-sm text-muted">{label}</p></div>
             ))}
           </div>
-          <Image src="/brand/logo.jpg" alt="Eduways" width={96} height={96} className="absolute -bottom-6 -end-6 size-24 rounded-full shadow-lg ring-4 ring-white" />
+          <Image src="/brand/logo.jpg" alt="Eduways" width={96} height={96} className="absolute -bottom-6 -end-4 md:-end-6 size-24 rounded-full shadow-lg ring-4 ring-white" />
         </div>
       </section>
       <WhySection />

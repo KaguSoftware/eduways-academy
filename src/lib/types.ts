@@ -53,6 +53,8 @@ export interface University {
   status: "published" | "draft";
   highlights?: I18nText[];
   eduways_discount_pct?: number | null;
+  /** On Iran's Ministry of Health approved list for medical-related fields (2027–28 entrants). */
+  moh_approved: boolean;
 }
 
 export interface Program {

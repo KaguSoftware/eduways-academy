@@ -12,6 +12,7 @@ export interface UniversityFilters {
   category?: string;
   q?: string;
   featured?: boolean;
+  mohApproved?: boolean;
 }
 
 export interface ProgramFilters {
@@ -21,6 +22,7 @@ export interface ProgramFilters {
   category?: string;
   university?: string;
   maxTuition?: number;
+  mohApproved?: boolean;
 }
 
 export interface Repo {

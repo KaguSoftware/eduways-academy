@@ -1,56 +1,138 @@
 "use client";
 
+import * as React from "react";
 import Image from "next/image";
+import { Dialog } from "radix-ui";
 import { useLocale, useTranslations } from "next-intl";
 import { Link, usePathname } from "@/i18n/navigation";
-import { LayoutDashboard, Inbox, GraduationCap, BookOpen, BadgePercent, Trophy, MapPin, Briefcase, Quote, Newspaper, HelpCircle, Settings, ExternalLink, Database } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { ADMIN_NAV } from "@/lib/admin/specs";
+import { Menu, X, ExternalLink, Globe, KeyRound } from "lucide-react";
+import { NAV_GROUPS, navKey } from "./shell/nav-config";
 import { SignOutButton } from "./sign-out";
-import { LocaleSwitcher } from "@/components/layout/locale-switcher";
+import { formatNumber } from "@/lib/utils";
 
-const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
-  leads: Inbox, universities: GraduationCap, programs: BookOpen, scholarships: BadgePercent, rankings: Trophy, districts: MapPin, services: Briefcase, stories: Quote, posts: Newspaper, faqs: HelpCircle, site_settings: Settings,
-};
+interface Props { email: string; role: "admin" | "editor"; newLeads: number }
 
-export function AdminSidebar({ email, role, hasDb }: { email: string; role: string; hasDb: boolean }) {
-  const t = useTranslations("admin");
+function useActive() {
+  const pathname = usePathname();
+  return (href: string) => (href === "/admin" ? pathname === "/admin" : pathname === href || pathname.startsWith(href + "/"));
+}
+
+function Brand() {
+  const t = useTranslations("admin.shell");
+  return (
+    <div className="flex items-center gap-3 px-3">
+      <Image src="/brand/logo.jpg" alt="" width={36} height={36} className="size-9 rounded-[10px]" priority />
+      <div className="min-w-0 leading-tight">
+        <p className="font-en text-[17px] font-bold text-white">{t("brand")}</p>
+        <p className="text-[11.5px] text-[var(--adm-side-label-dim)]">{t("panel")}</p>
+      </div>
+    </div>
+  );
+}
+
+function NavList({ newLeads, onNavigate }: { newLeads: number; onNavigate?: () => void }) {
+  const t = useTranslations("admin.nav");
+  const ts = useTranslations("admin.shell");
+  const locale = useLocale();
+  const isActive = useActive();
+  const pathname = usePathname();
+  // Optimistic highlight: the clicked item lights up on pointer-down, before the route has even loaded.
+  const [pending, setPending] = React.useState<string | null>(null);
+  React.useEffect(() => setPending(null), [pathname]);
+  React.useEffect(() => {
+    if (!pending) return;
+    const id = window.setTimeout(() => setPending(null), 6000);
+    return () => window.clearTimeout(id);
+  }, [pending]);
+  const press = (href: string) => (e: React.PointerEvent) => { if (e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey) setPending(href); };
+  return (
+    <nav aria-label={t("main")} className="space-y-5">
+      {NAV_GROUPS.map((g, gi) => (
+        <div key={gi}>
+          {g.label && <p className="mb-1 px-3 text-xs font-semibold text-[var(--adm-side-label-dim)]">{t(g.label as never)}</p>}
+          <ul className="space-y-px">
+            {g.items.map(({ key, href, icon: Icon }) => {
+              const active = pending ? href === pending : isActive(href);
+              return (
+                <li key={key}>
+                  <Link href={href as never} onPointerDown={press(href)} onClick={onNavigate} aria-current={active ? "page" : undefined} className="adm-nav-item" data-active={active}>
+                    <Icon className="adm-nav-icon" aria-hidden />
+                    <span className="min-w-0 flex-1 truncate">{t(navKey(key) as never)}</span>
+                    {key === "leads" && newLeads > 0 && (
+                      <span className="adm-nav-count tabular-nums" aria-label={ts("newLeadsCount", { count: formatNumber(newLeads, locale) })}>{formatNumber(newLeads, locale)}</span>
+                    )}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+    </nav>
+  );
+}
+
+function Footer({ email, role }: { email: string; role: "admin" | "editor" }) {
+  const t = useTranslations("admin.shell");
   const locale = useLocale();
   const pathname = usePathname();
-  const isActive = (href: string) => (href === "/admin" ? pathname === "/admin" : pathname.startsWith(href));
-  const items = [{ key: "dashboard", href: "/admin", Icon: LayoutDashboard, label: t("dashboard") }, ...ADMIN_NAV.map((k) => ({ key: k, href: `/admin/${k}`, Icon: ICONS[k], label: t(k === "site_settings" ? "settings" : (k as never)) }))];
+  const other = locale === "fa" ? "en" : "fa";
+  return (
+    <div className="space-y-1">
+      <div className="flex items-center gap-2.5 px-3 pb-2">
+        <span className="font-en flex size-8 shrink-0 items-center justify-center rounded-full bg-white/15 text-sm font-semibold uppercase text-white">{email.charAt(0) || "?"}</span>
+        <div className="min-w-0 leading-tight">
+          <p className="font-en truncate text-[13px] text-white" dir="ltr" title={email}>{email}</p>
+          <p className="text-xs text-[var(--adm-side-label-dim)]">{role === "admin" ? t("roleAdmin") : t("roleEditor")}</p>
+        </div>
+      </div>
+      <a href={locale === "fa" ? "/" : `/${locale}`} target="_blank" rel="noopener" className="adm-nav-item"><ExternalLink className="adm-nav-icon" />{t("viewSite")}</a>
+      <Link href={pathname as never} locale={other} className="adm-nav-item"><Globe className="adm-nav-icon" /><span className={other === "fa" ? "text-[15px]" : "font-en"}>{other === "fa" ? "فارسی" : "English"}</span></Link>
+      <Link href={"/admin/reset" as never} className="adm-nav-item" data-active={pathname === "/admin/reset"}><KeyRound className="adm-nav-icon" />{t("changePassword")}</Link>
+      <SignOutButton label={t("signOut")} className="adm-nav-item w-full text-start" />
+    </div>
+  );
+}
+
+export function AdminSidebar({ email, role, newLeads }: Props) {
+  const t = useTranslations("admin");
+  const isActive = useActive();
+  const [open, setOpen] = React.useState(false);
+  const pathname = usePathname();
+  React.useEffect(() => setOpen(false), [pathname]);
+  const current = NAV_GROUPS.flatMap((g) => g.items).find((i) => isActive(i.href));
 
   return (
     <>
-      <aside className="hidden w-64 shrink-0 flex-col border-e border-border bg-background lg:sticky lg:top-0 lg:flex lg:h-screen">
-        <div className="flex items-center gap-3 border-b border-border px-5 py-4">
-          <Image src="/brand/logo.jpg" alt="" width={36} height={36} className="size-9 rounded-full" />
-          <div className="leading-tight"><p className="text-sm font-extrabold text-brand-900">EDUWAYS</p><p className="text-[10px] text-muted">{t("title")}</p></div>
-        </div>
-        <nav className="flex-1 space-y-0.5 overflow-y-auto p-3">
-          {items.map(({ key, href, Icon, label }) => (
-            <Link key={key} href={href as never} className={cn("flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors", isActive(href) ? "bg-brand-gradient text-white shadow-sm" : "text-foreground/80 hover:bg-brand-50 hover:text-brand-800")}>
-              <Icon className="size-4" />{label}
-            </Link>
-          ))}
-        </nav>
-        <div className="space-y-2 border-t border-border p-4 text-xs text-muted">
-          <p className="truncate"><span className="me-1">{t("signedInAs")}</span><span className="font-en font-semibold text-foreground" dir="ltr">{email}</span> · {role}</p>
-          <p className="flex items-center gap-1.5"><Database className="size-3.5" />{t("dataSource")}: {hasDb ? t("dataSourceDb") : t("dataSourceSeed")}</p>
-          <div className="flex items-center justify-between gap-2 pt-1">
-            <Link href="/" className="inline-flex items-center gap-1 hover:text-foreground"><ExternalLink className="size-3.5" />{t("backToSite")}</Link>
-            <SignOutButton label={t("signOut")} />
-          </div>
-          <div className="pt-1"><LocaleSwitcher /></div>
+      {/* Desktop */}
+      <aside className="adm-side hidden w-64 shrink-0 lg:block">
+        <div className="sticky top-0 flex h-dvh flex-col">
+          <div className="px-3 pb-3 pt-5"><Brand /></div>
+          <div className="adm-scroll min-h-0 flex-1 overflow-y-auto px-3 pb-3 pt-2"><NavList newLeads={newLeads} /></div>
+          <div className="border-t border-white/10 p-3"><Footer email={email} role={role} /></div>
         </div>
       </aside>
-      <header className="flex items-center gap-2 overflow-x-auto border-b border-border bg-background px-3 py-2 scrollbar-none lg:hidden">
-        {items.map(({ key, href, label }) => (
-          <Link key={key} href={href as never} className={cn("shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold", isActive(href) ? "bg-brand-gradient text-white" : "bg-surface text-foreground/80")}>{label}</Link>
-        ))}
-        <span className="ms-auto shrink-0"><LocaleSwitcher /></span>
+
+      {/* Mobile */}
+      <header className="adm-material adm-edge sticky top-0 z-40 flex h-[52px] items-center gap-3 px-4 lg:hidden" data-scrolled="true">
+        <Image src="/brand/logo.jpg" alt="" width={28} height={28} className="size-7 rounded-lg" />
+        <p className="adm-headline min-w-0 flex-1 truncate">{current ? t(`nav.${navKey(current.key)}` as never) : t("shell.panel")}</p>
+        <Dialog.Root open={open} onOpenChange={setOpen}>
+          <Dialog.Trigger className="adm-btn adm-btn-gray size-9 !min-h-9 !p-0" aria-label={t("shell.openMenu")}><Menu className="size-[18px]" /></Dialog.Trigger>
+          <Dialog.Portal>
+            <Dialog.Overlay className="adm-sheet-overlay fixed inset-0 z-[90]" />
+            <Dialog.Content className="adm adm-side adm-sheet fixed inset-y-0 start-0 z-[95] flex w-[300px] max-w-[85vw] flex-col focus:outline-none" aria-describedby={undefined}>
+              <Dialog.Title className="sr-only">{t("nav.main")}</Dialog.Title>
+              <div className="flex items-center justify-between px-3 pb-3 pt-5">
+                <Brand />
+                <Dialog.Close className="rounded-full p-2 text-white/70 hover:bg-white/10" aria-label={t("shell.closeMenu")}><X className="size-5" /></Dialog.Close>
+              </div>
+              <div className="adm-scroll min-h-0 flex-1 overflow-y-auto px-3 pb-3 pt-2"><NavList newLeads={newLeads} onNavigate={() => setOpen(false)} /></div>
+              <div className="border-t border-white/10 p-3"><Footer email={email} role={role} /></div>
+            </Dialog.Content>
+          </Dialog.Portal>
+        </Dialog.Root>
       </header>
-      <span className="hidden">{locale}</span>
     </>
   );
 }

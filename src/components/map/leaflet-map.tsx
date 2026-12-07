@@ -45,7 +45,7 @@ export default function LeafletMap({ pins, className, zoom = 11, center }: { pin
   const c = center ?? (pins[0] ? [pins[0].lat, pins[0].lng] : [41.04, 29.0]);
   return (
     <MapContainer center={c} zoom={zoom} scrollWheelZoom={false} className={className ?? "h-[420px] w-full"} attributionControl>
-      <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/">CARTO</a>' url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png" />
+      <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" maxZoom={19} />
       <FitBounds pins={pins} />
       {pins.map((p) => (
         <Marker key={p.id} position={[p.lat, p.lng]} icon={pinIcon(p.accent)}>

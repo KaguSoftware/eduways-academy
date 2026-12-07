@@ -16,11 +16,12 @@ import { Button } from "@/components/ui/button";
 const COUNTRIES = ["IR", "AF", "TJ", "TR", "IQ", "AZ", "DE", "GB", "CA", "US", "AE", "OTHER"] as const;
 const LEVELS = ["bachelor", "master", "phd", "associate"] as const;
 
-export function ConsultationForm({ universityName }: { universityName?: string }) {
+export function ConsultationForm({ universityNames }: { universityNames?: Record<string, string> }) {
   const t = useTranslations();
   const locale = useLocale();
   const money = useMoney();
   const sp = useSearchParams();
+  const universityName = universityNames?.[sp.get("university") ?? ""];
   const [done, setDone] = React.useState<{ wa: string; name: string } | null>(null);
   const [serverError, setServerError] = React.useState<string | null>(null);
 

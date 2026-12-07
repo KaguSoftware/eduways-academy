@@ -22,6 +22,7 @@ export function applyUniversityFilters(list: UniversityWithRelations[], f: Unive
     if (f.district && u.district?.slug !== f.district) return false;
     if (f.maxTuition && u.avg_tuition_min > f.maxTuition) return false;
     if (f.featured && !u.is_featured) return false;
+    if (f.mohApproved && !u.moh_approved) return false;
     if (f.category && !u.programs.some((p) => p.category_id === `cat-${f.category}` || p.category_id === f.category)) return false;
     if (f.q) {
       const q = norm(f.q);
@@ -40,6 +41,7 @@ export function applyProgramFilters(list: Program[], unis: University[], f: Prog
       if (f.category && p.category_id !== f.category && p.category_id !== `cat-${f.category}`) return false;
       if (f.university && p.university_id !== f.university && p.university_id !== `uni-${f.university}`) return false;
       if (f.maxTuition && p.tuition_usd > f.maxTuition) return false;
+      if (f.mohApproved && !unis.find((u) => u.id === p.university_id)?.moh_approved) return false;
       if (f.q) {
         const q = norm(f.q);
         const uni = unis.find((u) => u.id === p.university_id);

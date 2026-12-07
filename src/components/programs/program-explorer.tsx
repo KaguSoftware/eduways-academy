@@ -4,17 +4,20 @@ import * as React from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { Link } from "@/i18n/navigation";
-import { ArrowUpRight, ArrowDownAZ, ArrowDownNarrowWide, ArrowUpNarrowWide, GraduationCap } from "lucide-react";
+import { ArrowUpRight, ArrowDownAZ, ArrowDownNarrowWide, ArrowUpNarrowWide, GraduationCap, TriangleAlert } from "lucide-react";
 import type { Program, University, Category, ProgramLevel } from "@/lib/types";
 import { cn, formatNumber, tx } from "@/lib/utils";
 import { useMoney } from "@/lib/money";
-import { Select, Segmented, Slider, Badge, Empty } from "@/components/ui/primitives";
+import { Select, Segmented, Slider, Badge, Empty, Switch } from "@/components/ui/primitives";
 import { ProgramSearch, type Suggestion } from "@/components/programs/program-search";
 import { DynamicIcon } from "@/components/home/sections";
 import { Button } from "@/components/ui/button";
 import { UniversityLogo } from "@/components/university/university-card";
+import { MohBadge } from "@/components/university/moh-badge";
+import { isMohCategory } from "@/lib/moh";
 
-type Row = Program & { university: Pick<University, "id" | "slug" | "name" | "short_name" | "type" | "logo_url"> };
+type Uni = Pick<University, "id" | "slug" | "name" | "short_name" | "type" | "logo_url" | "moh_approved">;
+type Row = Program & { university: Uni };
 const LEVELS: ProgramLevel[] = ["bachelor", "master", "phd"];
 const PAGE = 30;
 const TUITION_MIN = 0;
@@ -62,11 +65,15 @@ function norm(s: string) {
     .trim();
 }
 
-export function ProgramExplorer({ programs, categories, universities }: { programs: Row[]; categories: Category[]; universities: Pick<University, "id" | "slug" | "name">[] }) {
+export function ProgramExplorer({ programs: bare, categories, universities }: { programs: Program[]; categories: Category[]; universities: Uni[] }) {
   const t = useTranslations();
   const locale = useLocale();
   const money = useMoney();
   const sp = useSearchParams();
+  const programs = React.useMemo<Row[]>(() => {
+    const byId = new Map(universities.map((u) => [u.id, u]));
+    return bare.flatMap((p) => { const university = byId.get(p.university_id); return university ? [{ ...p, university }] : []; });
+  }, [bare, universities]);
   const [q, setQ] = React.useState(sp.get("q") ?? "");
   const [level, setLevel] = React.useState<"all" | ProgramLevel>((sp.get("level") as never) || "all");
   const [lang, setLang] = React.useState<"all" | "en" | "tr">((sp.get("lang") as never) || "all");
@@ -74,6 +81,7 @@ export function ProgramExplorer({ programs, categories, universities }: { progra
   const [uni, setUni] = React.useState(sp.get("university") || "all");
   const [range, setRange] = React.useState<[number, number]>([TUITION_MIN, TUITION_MAX]);
   const [sort, setSort] = React.useState<"tuitionAsc" | "tuitionDesc" | "name">("tuitionAsc");
+  const [moh, setMoh] = React.useState(sp.get("moh") === "1");
   const [page, setPage] = React.useState(1);
 
   const list = React.useMemo(() => {
@@ -83,6 +91,7 @@ export function ProgramExplorer({ programs, categories, universities }: { progra
       if (lang !== "all" && (lang === "en" ? p.language === "tr" : p.language !== "tr")) return false;
       if (cat !== "all" && p.category_id !== cat) return false;
       if (uni !== "all" && p.university.slug !== uni) return false;
+      if (moh && !p.university.moh_approved) return false;
       if (p.tuition_usd < range[0] || p.tuition_usd > range[1]) return false;
       if (ql) {
         const hay = norm([p.name.fa, p.name.en, p.university.name.fa, p.university.name.en, p.university.short_name ?? ""].join(" "));
@@ -92,7 +101,7 @@ export function ProgramExplorer({ programs, categories, universities }: { progra
     });
     out.sort(sort === "tuitionAsc" ? (a, b) => a.tuition_usd - b.tuition_usd : sort === "tuitionDesc" ? (a, b) => b.tuition_usd - a.tuition_usd : (a, b) => tx(a.name, locale).localeCompare(tx(b.name, locale), locale));
     return out;
-  }, [programs, q, level, lang, cat, uni, range, sort, locale]);
+  }, [programs, q, level, lang, cat, uni, moh, range, sort, locale]);
 
   /** Inline autocomplete: every program, field and university, narrowed to what's typed.
       With an empty box this is the full browsable list, so the dropdown scrolls. */
@@ -153,7 +162,7 @@ export function ProgramExplorer({ programs, categories, universities }: { progra
     if (s.university) setUni(s.university);
   };
 
-  React.useEffect(() => setPage(1), [q, level, lang, cat, uni, range, sort]);
+  React.useEffect(() => setPage(1), [q, level, lang, cat, uni, moh, range, sort]);
   const isFullRange = range[0] <= TUITION_MIN && range[1] >= TUITION_MAX;
   const shown = list.slice(0, page * PAGE);
 
@@ -218,6 +227,13 @@ export function ProgramExplorer({ programs, categories, universities }: { progra
             />
           </Filter>
         </div>
+        <label className="flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-border bg-background px-4 py-3 text-sm md:col-span-3">
+          <span className="min-w-0">
+            <span className="block font-semibold">{t("moh.programsFilterLabel")}</span>
+            <span className="block text-xs text-muted">{t("moh.programsFilterHint")}</span>
+          </span>
+          <Switch checked={moh} onCheckedChange={setMoh} aria-label={t("moh.programsFilterLabel")} />
+        </label>
         <div className="hidden flex-wrap items-center gap-3 md:col-span-2 md:flex">
           <Segmented size="sm" ariaLabel={t("programs.level")} value={level} onChange={setLevel} options={[{ value: "all", label: t("common.all") }, ...LEVELS.map((l) => ({ value: l, label: t(`common.${l}`) }))]} />
           <Segmented size="sm" ariaLabel={t("programs.language")} value={lang} onChange={setLang} options={[{ value: "all", label: t("common.all") }, { value: "en", label: t("common.en") }, { value: "tr", label: t("common.tr") }]} />
@@ -245,6 +261,16 @@ export function ProgramExplorer({ programs, categories, universities }: { progra
                     <td className="px-4 py-3">
                       <Link href={`/universities/${p.university.slug}?tab=programs`} className="font-semibold group-hover:text-brand-800">{tx(p.name, locale)}</Link>
                       <span className="block text-xs text-muted md:hidden">{tx(p.university.name, locale)} · {t(`common.${p.level}`)}</span>
+                      {isMohCategory(p.category_id) && (
+                        p.university.moh_approved ? (
+                          <MohBadge compact className="mt-1.5" />
+                        ) : (
+                          <span className="mt-1.5 flex items-start gap-1 text-[11px] leading-5 text-warning">
+                            <TriangleAlert className="mt-0.5 size-3 shrink-0" aria-hidden />
+                            {t("moh.rowWarning")}
+                          </span>
+                        )
+                      )}
                     </td>
                     <td className="hidden px-4 py-3 md:table-cell">
                       <Link href={`/universities/${p.university.slug}`} className="inline-flex items-center gap-2 hover:text-brand-800">

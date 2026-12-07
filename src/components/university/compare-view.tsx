@@ -2,11 +2,11 @@
 
 import * as React from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { useSearchParams } from "next/navigation";
 import { useRouter } from "@/i18n/navigation";
 import { Link } from "@/i18n/navigation";
 import { X, Plus, Check, Minus } from "lucide-react";
 import type { UniversityWithRelations } from "@/lib/types";
-import type { I18nText } from "@/lib/utils";
 import { cn, formatNumber, tx } from "@/lib/utils";
 import { useMoney } from "@/lib/money";
 import { Select, Empty } from "@/components/ui/primitives";
@@ -14,23 +14,26 @@ import { Button } from "@/components/ui/button";
 import { UniversityLogo, ScoreRing } from "./university-card";
 import { useCompare } from "./compare-context";
 
-type Lite = { id: string; slug: string; name: I18nText };
-
-export function CompareView({ all, initial }: { all: Lite[]; initial: UniversityWithRelations[] }) {
+export function CompareView({ all }: { all: UniversityWithRelations[] }) {
   const t = useTranslations();
   const locale = useLocale();
   const money = useMoney();
   const router = useRouter();
   const { slugs, toggle, remove } = useCompare();
-  const [items, setItems] = React.useState(initial);
+  const sp = useSearchParams();
+  const urlKey = sp.get("u") ?? "";
+  // Selection lives in the URL (?u=a,b,c) and is resolved client-side so the page itself stays static.
+  const items = React.useMemo(() => {
+    const selected = urlKey.split(",").filter(Boolean);
+    return all.filter((x) => selected.includes(x.slug));
+  }, [all, urlKey]);
 
   // Sync URL ↔ context. If URL empty but context has items, load them.
   React.useEffect(() => {
-    const urlSlugs = initial.map((i) => i.slug);
+    const urlSlugs = items.map((i) => i.slug);
     if (urlSlugs.length === 0 && slugs.length > 0) router.replace({ pathname: "/universities/compare", query: { u: slugs.join(",") } });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slugs.length]);
-  React.useEffect(() => setItems(initial), [initial]);
 
   const add = (slug: string) => {
     if (items.some((i) => i.slug === slug)) return;
@@ -61,6 +64,7 @@ export function CompareView({ all, initial }: { all: Lite[]; initial: University
     { label: t("universities.studentCount"), render: (u) => (u.student_count ? formatNumber(u.student_count, locale) : "—") },
     { label: t("universities.intlPct"), render: (u) => (u.intl_student_pct ? `${formatNumber(u.intl_student_pct, locale)}${t("common.percent")}` : "—"), best: (u) => u.intl_student_pct ?? 0 },
     { label: t("universities.dorm"), render: (u) => (u.has_dorm ? yes : no) },
+    { label: t("moh.badge"), render: (u) => (u.moh_approved ? yes : no), best: (u) => (u.moh_approved ? 1 : 0) },
     { label: t("common.eduwaysDeal"), render: (u) => (u.eduways_discount_pct ? `${t("common.upTo")} ${formatNumber(u.eduways_discount_pct, locale)}${t("common.percent")}` : no), best: (u) => u.eduways_discount_pct ?? 0 },
     { label: t("common.founded"), render: (u) => formatNumber(u.founded, locale, { useGrouping: false }) },
   ];
@@ -72,7 +76,7 @@ export function CompareView({ all, initial }: { all: Lite[]; initial: University
           <Plus className="size-4 text-brand-600" />
           <Select options={options} placeholder={t("universities.compareAdd")} onValueChange={add} className="w-72" disabled={items.length >= 3} />
         </div>
-        <p className="text-sm text-muted">{t("universities.compareBar", { count: items.length })} / 3</p>
+        <p className="text-sm text-muted">{t("universities.compareBar", { count: items.length })} / {formatNumber(3, locale)}</p>
       </div>
 
       {items.length === 0 ? (

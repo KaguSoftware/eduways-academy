@@ -1,92 +1,113 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
-import { Inbox, GraduationCap, BookOpen, Quote, Newspaper, ArrowUpRight, BadgePercent, HelpCircle, Plus } from "lucide-react";
+import { ChevronLeft, CheckCircle2, MessageCircle, GraduationCap, BookOpen, Newspaper, ExternalLink, Inbox, AlertCircle } from "lucide-react";
 import { requireStaff } from "@/lib/admin/auth";
-import { getRepo } from "@/lib/repo";
+import { getDashboardStats } from "@/lib/admin/data";
+import { ADMIN_NAV } from "@/lib/admin/specs";
 import { formatNumber, formatDate } from "@/lib/utils";
-import { Badge } from "@/components/ui/primitives";
-import { Button } from "@/components/ui/button";
-import { adminText } from "@/lib/admin/labels";
+import { PageHeader, PageBody } from "@/components/admin/shell/page-header";
+import { countNewLeads, recentNewLeads } from "@/components/admin/shell/queries";
+import { TABLE_ICON, TABLE_TONE, navKey } from "@/components/admin/shell/nav-config";
+import { relativeTime } from "@/components/admin/shell/relative-time";
+import { waLink } from "@/components/admin/shell/lead-utils";
 
 export const dynamic = "force-dynamic";
+
+const Chevron = () => <ChevronLeft className="size-4 shrink-0 text-[var(--adm-label-3)] rtl:rotate-0 ltr:rotate-180" aria-hidden />;
 
 export default async function AdminHome({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   setRequestLocale(locale);
   const staff = await requireStaff(locale);
   const t = await getTranslations("admin");
-  const tc = await getTranslations("consultation");
-  const tRoot = await getTranslations();
-  const repo = await getRepo();
-  const [leads, unis, programs, stories, posts, scholarships, faqs] = await Promise.all([repo.listLeads(), repo.listUniversities(), repo.listPrograms(), repo.listStories(), repo.listPosts(), repo.listScholarships(), repo.listFaqs()]);
-  const newLeads = leads.filter((l) => l.status === "new").length;
-  const cards = [
-    { href: "/admin/leads", icon: Inbox, label: t("leads"), value: leads.length, sub: newLeads ? `${formatNumber(newLeads, locale)} ${t("newLeads")}` : undefined, accent: true },
-    { href: "/admin/universities", icon: GraduationCap, label: t("universities"), value: unis.length },
-    { href: "/admin/programs", icon: BookOpen, label: t("programs"), value: programs.length },
-    { href: "/admin/scholarships", icon: BadgePercent, label: t("scholarships"), value: scholarships.length },
-    { href: "/admin/stories", icon: Quote, label: t("stories"), value: stories.length },
-    { href: "/admin/posts", icon: Newspaper, label: t("posts"), value: posts.length },
-    { href: "/admin/faqs", icon: HelpCircle, label: t("faqs"), value: faqs.length },
-  ];
-  const statusTone = (s?: string) => (s === "new" ? "accent" : s === "contacted" ? "brand" : "outline");
-  const statusLabel = (s?: string) => (s === "new" ? t("statusNew") : s === "contacted" ? t("statusContacted") : t("statusClosed"));
+  const th = await getTranslations("admin.home");
+  const tn = await getTranslations("admin.nav");
+  const tables = ADMIN_NAV.filter((k) => k !== "leads");
+  const [newLeadCount, newLeads, stats] = await Promise.all([countNewLeads(), recentNewLeads(), getDashboardStats(tables)]);
+  const health = [
+    { key: "noLogo", n: stats.noLogo, href: "/admin/universities?flag=noLogo", bad: true },
+    { key: "noEnglish", n: stats.noEnglish, href: "/admin/universities?flag=noEnglish", bad: true },
+    { key: "noTuition", n: stats.noTuition, href: "/admin/programs?flag=noTuition", bad: true },
+    { key: "drafts", n: stats.drafts, href: "/admin/universities?flag=draft", bad: true },
+    { key: "moh", n: stats.moh, href: "/admin/universities?flag=moh", bad: false },
+  ].filter((h) => h.n > 0);
+  const problems = health.filter((h) => h.bad);
+
+  const name = (staff.email.split("@")[0] || "").split(/[._-]/)[0].replace(/\d+/g, "");
+  const nameCap = name ? name.charAt(0).toUpperCase() + name.slice(1) : "";
+  const title = nameCap ? th("greeting", { name: nameCap }) : th("greetingPlain");
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="text-sm text-muted">{t("welcome")}</p>
-          <h1 className="text-2xl font-extrabold">{t("dashboard")}</h1>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button asChild size="sm" variant="secondary"><Link href="/admin/posts/new"><Plus className="size-4" />{t("newRecord", { name: adminText(tRoot, "posts").singular() })}</Link></Button>
-          <Button asChild size="sm" variant="secondary"><Link href="/admin/universities/new"><Plus className="size-4" />{t("newRecord", { name: adminText(tRoot, "universities").singular() })}</Link></Button>
-        </div>
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {cards.map(({ href, icon: Icon, label, value, sub, accent }) => (
-          <Link key={href} href={href as never} className={`group card p-5 transition-all hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-md ${accent ? "bg-brand-gradient text-white border-transparent" : ""}`}>
-            <div className="flex items-center justify-between">
-              <span className={`flex size-10 items-center justify-center rounded-xl ${accent ? "bg-white/15" : "bg-brand-50 text-brand-700"}`}><Icon className="size-5" /></span>
-              <ArrowUpRight className={`size-4 opacity-0 transition-opacity group-hover:opacity-100 rtl:-scale-x-100 ${accent ? "text-white" : "text-muted"}`} />
-            </div>
-            <p className="mt-4 text-3xl font-extrabold tabular">{formatNumber(value, locale)}</p>
-            <p className={`text-sm ${accent ? "text-white/85" : "text-muted"}`}>{label}{sub ? ` · ${sub}` : ""}</p>
-          </Link>
-        ))}
-      </div>
-
-      <section className="card overflow-hidden">
-        <div className="flex items-center justify-between border-b border-border px-5 py-4">
-          <h2 className="font-bold">{t("recentLeads")}</h2>
-          <Link href="/admin/leads" className="text-xs font-semibold text-brand-700 hover:underline">{t("leads")} →</Link>
-        </div>
-        {leads.length === 0 ? (
-          <p className="px-5 py-10 text-center text-sm text-muted">{t("empty")}</p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="bg-surface text-xs text-muted">
-                <tr><th className="px-5 py-2.5 text-start font-semibold">{tc("name")}</th><th className="px-5 py-2.5 text-start font-semibold">{tc("phone")}</th><th className="px-5 py-2.5 text-start font-semibold">{tc("major")}</th><th className="px-5 py-2.5 text-start font-semibold">{t("status")}</th><th className="px-5 py-2.5 text-end font-semibold">{t("createdAt")}</th></tr>
-              </thead>
-              <tbody>
-                {leads.slice(0, 8).map((l) => (
-                  <tr key={l.id} className="border-t border-border">
-                    <td className="px-5 py-3 font-semibold">{l.name}</td>
-                    <td className="px-5 py-3 font-en" dir="ltr">{l.phone}</td>
-                    <td className="px-5 py-3 text-muted">{l.desired_major ?? "—"}</td>
-                    <td className="px-5 py-3"><Badge variant={statusTone(l.status)}>{statusLabel(l.status)}</Badge></td>
-                    <td className="px-5 py-3 text-end text-xs text-muted">{l.created_at ? formatDate(l.created_at, locale) : ""}</td>
-                  </tr>
+    <>
+      <PageHeader title={title} subtitle={`${formatDate(new Date(), locale)} · ${th("subtitle")}`} />
+      <PageBody>
+        <section className="adm-rise">
+          <div className="mb-2 flex items-baseline justify-between"><h2 className="adm-section-label !mb-0">{th("needsYou")}</h2>
+            <Link href="/admin/leads" className="adm-footnote px-4 !text-[var(--adm-tint)] hover:underline">{th("allLeads")}</Link></div>
+          <div className="adm-group">
+            {newLeadCount === 0 ? (
+              <div className="adm-row"><CheckCircle2 className="size-5 text-[var(--adm-green)]" /><p className="adm-body">{th("noNewLeads")}</p></div>
+            ) : (
+              <>
+                <Link href="/admin/leads" className="adm-row" data-inset-icon>
+                  <span className="adm-icon-chip"><Inbox /></span>
+                  <span className="adm-headline flex-1">{th("newLeads", { count: formatNumber(newLeadCount, locale) })}</span><Chevron />
+                </Link>
+                {newLeads.map((l) => (
+                  <div key={l.id} className="adm-row">
+                    <Link href="/admin/leads" className="min-w-0 flex-1">
+                      <p className="adm-headline truncate">{l.name}</p>
+                      <p className="adm-footnote truncate">{l.desired_major || th("noMajor")} · <span suppressHydrationWarning>{relativeTime(l.created_at, locale)}</span></p>
+                    </Link>
+                    <a href={waLink(l.phone)} target="_blank" rel="noopener" className="adm-btn adm-btn-gray" aria-label={`${th("whatsapp")} — ${l.name}`}><MessageCircle className="size-4" />{th("whatsapp")}</a>
+                  </div>
                 ))}
-              </tbody>
-            </table>
+              </>
+            )}
           </div>
-        )}
-      </section>
-      <p className="text-xs text-muted">{t("signedInAs")} <span className="font-en" dir="ltr">{staff.email}</span> · {staff.role}</p>
-    </div>
+        </section>
+
+        <section>
+          <h2 className="adm-section-label">{th("quick")}</h2>
+          <div className="flex flex-wrap gap-2">
+            <Link href="/admin/universities/new" className="adm-btn adm-btn-gray"><GraduationCap className="size-4" />{th("newUniversity")}</Link>
+            <Link href="/admin/programs/new" className="adm-btn adm-btn-gray"><BookOpen className="size-4" />{th("newProgram")}</Link>
+            <Link href="/admin/posts/new" className="adm-btn adm-btn-gray"><Newspaper className="size-4" />{th("newPost")}</Link>
+            <a href={locale === "fa" ? "/" : `/${locale}`} target="_blank" rel="noopener" className="adm-btn adm-btn-gray"><ExternalLink className="size-4" />{th("viewSite")}</a>
+          </div>
+        </section>
+
+        <section>
+          <h2 className="adm-section-label">{th("health")}</h2>
+          <div className="adm-group">
+            {problems.length === 0 && (
+              <div className="adm-row"><CheckCircle2 className="size-5 text-[var(--adm-green)]" /><div><p className="adm-headline">{th("healthOk")}</p><p className="adm-footnote">{th("healthOkBody")}</p></div></div>
+            )}
+            {health.map((h) => (
+              <Link key={h.key} href={h.href as never} className="adm-row">
+                {h.bad ? <AlertCircle className="size-5 shrink-0 text-[var(--adm-amber)]" /> : <CheckCircle2 className="size-5 shrink-0 text-[var(--adm-green)]" />}
+                <span className="adm-body flex-1">{(th as unknown as (k: string, v: Record<string, string>) => string)(h.key, { count: formatNumber(h.n, locale) })}</span><Chevron />
+              </Link>
+            ))}
+          </div>
+        </section>
+
+        <section>
+          <h2 className="adm-section-label">{th("glance")}</h2>
+          <div className="adm-group">
+            {tables.map((k) => {
+              const Icon = TABLE_ICON[k];
+              return (
+                <Link key={k} href={`/admin/${k}` as never} className="adm-row" data-inset-icon>
+                  <span className="adm-icon-chip" style={{ background: TABLE_TONE[k] }}><Icon /></span>
+                  <span className="adm-body flex-1">{tn(navKey(k) as never)}</span>
+                  <span className="adm-callout tabular-nums">{formatNumber(stats.counts[k] ?? 0, locale)}</span><Chevron />
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+      </PageBody>
+    </>
   );
 }

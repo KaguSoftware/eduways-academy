@@ -20,12 +20,13 @@ export default async function ProgramsPage({ params }: { params: Promise<{ local
   const t = await getTranslations("programs");
   const repo = await getRepo();
   const [programs, categories, universities] = await Promise.all([repo.listPrograms(), repo.listCategories(), repo.listUniversities()]);
-  const rows = programs.map((p) => ({ ...p, faculty: { fa: "", en: "" }, university: { id: p.university.id, slug: p.university.slug, name: p.university.name, short_name: p.university.short_name, type: p.university.type, logo_url: p.university.logo_url } }));
+  // Ship each university once (not repeated on 680 rows); the explorer re-attaches it by `university_id`.
+  const rows = programs.map((p) => ({ id: p.id, university_id: p.university_id, slug: p.slug, name: p.name, level: p.level, faculty: { fa: "", en: "" }, language: p.language, duration_years: p.duration_years, tuition_usd: p.tuition_usd, tuition_note: null, category_id: p.category_id }));
   return (
     <>
       <PageHeader title={t("title")} subtitle={t("subtitle")} />
       <Suspense fallback={<div className="container-x py-10"><Skeleton className="h-96" /></div>}>
-        <ProgramExplorer programs={rows} categories={categories} universities={universities.map((u) => ({ id: u.id, slug: u.slug, name: u.name }))} />
+        <ProgramExplorer programs={rows} categories={categories} universities={universities.map((u) => ({ id: u.id, slug: u.slug, name: u.name, short_name: u.short_name, type: u.type, logo_url: u.logo_url, moh_approved: u.moh_approved }))} />
       </Suspense>
       <CtaBanner compact />
     </>

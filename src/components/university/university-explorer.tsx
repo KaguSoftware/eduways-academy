@@ -6,10 +6,10 @@ import { useRouter, usePathname } from "@/i18n/navigation";
 import { useSearchParams } from "next/navigation";
 import { SlidersHorizontal, X, ArrowDownAZ, ArrowDownNarrowWide, ArrowUpNarrowWide, Sparkles, Trophy, Layers, MapPin } from "lucide-react";
 import type { UniversityWithRelations, District, Category } from "@/lib/types";
-import { cn, tx } from "@/lib/utils";
+import { cn, formatNumber, tx } from "@/lib/utils";
 import { useMoney } from "@/lib/money";
 import { Button } from "@/components/ui/button";
-import { Select, Segmented, Slider, SearchInput, Badge, Empty, Dialog, DialogContent, DialogTrigger, DialogClose, Checkbox, FilterGroup, FilterPill } from "@/components/ui/primitives";
+import { Select, Segmented, Slider, SearchInput, Badge, Empty, Dialog, DialogContent, DialogTrigger, DialogClose, Checkbox, Switch, FilterGroup, FilterPill } from "@/components/ui/primitives";
 import { UniversityCard } from "./university-card";
 import { DynamicIcon } from "@/components/home/sections";
 
@@ -34,8 +34,8 @@ const TUITION_STEP = 500;
 /** A range covering the whole scale means "any tuition" — no restriction applied. */
 const isAnyTuition = (min: number, max: number) => min <= TUITION_MIN && max >= TUITION_MAX;
 
-type Filters = { type: Type; side: Side; lang: string; district: string; category: string; minTuition: number; maxTuition: number; dorm: boolean };
-const EMPTY: Filters = { type: "all", side: "all", lang: "all", district: "all", category: "all", minTuition: TUITION_MIN, maxTuition: TUITION_MAX, dorm: false };
+type Filters = { type: Type; side: Side; lang: string; district: string; category: string; minTuition: number; maxTuition: number; dorm: boolean; moh: boolean };
+const EMPTY: Filters = { type: "all", side: "all", lang: "all", district: "all", category: "all", minTuition: TUITION_MIN, maxTuition: TUITION_MAX, dorm: false, moh: false };
 
 /** Does a university pass every filter except the ones named in `skip`? */
 function matches(u: UniversityWithRelations, f: Filters, skip: keyof Filters | null = null) {
@@ -49,6 +49,7 @@ function matches(u: UniversityWithRelations, f: Filters, skip: keyof Filters | n
     if (u.avg_tuition_min > f.maxTuition || u.avg_tuition_max < f.minTuition) return false;
   }
   if (skip !== "dorm" && f.dorm && !u.has_dorm) return false;
+  if (skip !== "moh" && f.moh && !u.moh_approved) return false;
   return true;
 }
 
@@ -70,6 +71,7 @@ export function UniversityExplorer({ universities, districts, categories }: { un
     minTuition: Number(sp.get("min")) || TUITION_MIN,
     maxTuition: Number(sp.get("max")) || TUITION_MAX,
     dorm: sp.get("dorm") === "1",
+    moh: sp.get("moh") === "1",
   });
   const [sort, setSort] = React.useState<Sort>((sp.get("sort") as Sort) || "score");
   const set = <K extends keyof Filters>(k: K, v: Filters[K]) => setF((prev) => ({ ...prev, [k]: v }));
@@ -86,6 +88,7 @@ export function UniversityExplorer({ universities, districts, categories }: { un
     if (f.minTuition > TUITION_MIN) params.set("min", String(f.minTuition));
     if (f.maxTuition < TUITION_MAX) params.set("max", String(f.maxTuition));
     if (f.dorm) params.set("dorm", "1");
+    if (f.moh) params.set("moh", "1");
     if (sort !== "score") params.set("sort", sort);
     const qs = params.toString();
     const id = setTimeout(() => router.replace((qs ? `${pathname}?${qs}` : pathname) as never, { scroll: false }), 250);
@@ -139,6 +142,7 @@ export function UniversityExplorer({ universities, districts, categories }: { un
       out.push({ key: "tuition", label, clear: () => setF((prev) => ({ ...prev, minTuition: TUITION_MIN, maxTuition: TUITION_MAX })) });
     }
     if (f.dorm) out.push({ key: "dorm", label: t("common.dorm"), clear: () => set("dorm", false) });
+    if (f.moh) out.push({ key: "moh", label: t("moh.badge"), clear: () => set("moh", false) });
     return out;
   }, [f, districts, categories, locale, t, money]);
 
@@ -203,7 +207,7 @@ export function UniversityExplorer({ universities, districts, categories }: { un
               const n = countFor("category", (u) => u.programs.some((p) => p.category_id === c.id));
               return {
                 value: c.id,
-                label: <OptionRow icon={<DynamicIcon name={c.icon ?? "Sparkles"} className="size-4 text-brand-600" />} label={`${tx(c.name, locale)} · ${n}`} />,
+                label: <OptionRow icon={<DynamicIcon name={c.icon ?? "Sparkles"} className="size-4 text-brand-600" />} label={`${tx(c.name, locale)} · ${formatNumber(n, locale)}`} />,
                 disabled: n === 0,
               };
             }),
@@ -223,7 +227,7 @@ export function UniversityExplorer({ universities, districts, categories }: { un
               const n = countFor("district", (u) => u.district?.slug === d.slug);
               return {
                 value: d.slug,
-                label: <OptionRow icon={<MapPin className="size-4 text-brand-600" />} label={`${tx(d.name, locale)} · ${n}`} />,
+                label: <OptionRow icon={<MapPin className="size-4 text-brand-600" />} label={`${tx(d.name, locale)} · ${formatNumber(n, locale)}`} />,
                 disabled: n === 0,
               };
             }),
@@ -258,8 +262,16 @@ export function UniversityExplorer({ universities, districts, categories }: { un
         </div>
       </FilterGroup>
 
+      <FilterGroup title={t("moh.filterTitle")}>
+        <label className="flex cursor-pointer items-center justify-between gap-3 text-sm">
+          <span className="min-w-0 flex-1">{t("moh.filterLabel")}<span className="tabular ms-1.5 text-[11px] text-muted">{formatNumber(countFor("moh", (u) => u.moh_approved), locale)}</span></span>
+          <Switch checked={f.moh} onCheckedChange={(v) => set("moh", v)} aria-label={t("moh.filterLabel")} />
+        </label>
+        <p className="mt-1.5 text-[11px] leading-5 text-muted">{t("moh.filterHint")}</p>
+      </FilterGroup>
+
       <FilterGroup title={t("universities.filterCampus")}>
-        <Checkbox checked={f.dorm} onCheckedChange={(v) => set("dorm", v === true)} label={<span className="flex items-center gap-1.5">{t("common.dorm")}<span className="tabular text-[11px] text-muted">{countFor("dorm", (u) => u.has_dorm)}</span></span>} />
+        <Checkbox checked={f.dorm} onCheckedChange={(v) => set("dorm", v === true)} label={<span className="flex items-center gap-1.5">{t("common.dorm")}<span className="tabular text-[11px] text-muted">{formatNumber(countFor("dorm", (u) => u.has_dorm), locale)}</span></span>} />
       </FilterGroup>
     </div>
   );

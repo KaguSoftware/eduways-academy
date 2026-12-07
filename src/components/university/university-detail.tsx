@@ -4,13 +4,14 @@ import * as React from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { Link } from "@/i18n/navigation";
-import { CheckCircle2, Circle, ExternalLink, CalendarDays, FileCheck2, BadgePercent, Trophy, MapPin, Languages, Building2, Users, Home, CalendarClock } from "lucide-react";
+import { CheckCircle2, Circle, ExternalLink, CalendarDays, FileCheck2, BadgePercent, Trophy, MapPin, Languages, Building2, Users, Home, CalendarClock, ShieldCheck, TriangleAlert } from "lucide-react";
 import type { UniversityWithRelations, Category, ProgramLevel, UniversityWithRelations as U } from "@/lib/types";
 import { cn, formatNumber, formatDate, tx } from "@/lib/utils";
 import { useMoney } from "@/lib/money";
 import { Tabs, TabsContent, TabsList, TabsTrigger, Badge, Segmented, Select, Tooltip } from "@/components/ui/primitives";
 import { Map } from "@/components/map/map";
 import { ScoreRing } from "./university-card";
+import { isMohCategory, MOH_POST_SLUG } from "@/lib/moh";
 
 const LEVELS: ProgramLevel[] = ["bachelor", "master", "phd", "associate"];
 const SOURCE_LABEL: Record<string, string> = { urap: "URAP", the: "THE", qs: "QS", eduways: "Eduways" };
@@ -108,8 +109,19 @@ function Programs({ u, categories }: { u: UniversityWithRelations; categories: C
   const list = u.programs.filter((p) => (level === "all" || p.level === level) && (lang === "all" || (lang === "en" ? p.language !== "tr" : p.language === "tr")) && (cat === "all" || p.category_id === cat));
   const cats = categories.filter((c) => u.programs.some((p) => p.category_id === c.id));
   const grouped = LEVELS.filter((l) => list.some((p) => p.level === l));
+  const hasMedical = u.programs.some((p) => isMohCategory(p.category_id));
   return (
     <div>
+      {hasMedical && (
+        <div className={cn("mb-6 flex items-start gap-3 rounded-2xl border p-4 text-sm leading-7", u.moh_approved ? "border-success/30 bg-success/5" : "border-warning/30 bg-warning/5")}>
+          {u.moh_approved ? <ShieldCheck className="mt-1 size-5 shrink-0 text-success" aria-hidden /> : <TriangleAlert className="mt-1 size-5 shrink-0 text-warning" aria-hidden />}
+          <div>
+            <p className="font-bold">{t(u.moh_approved ? "moh.detailApprovedTitle" : "moh.detailNotApprovedTitle")}</p>
+            <p className="text-muted">{t(u.moh_approved ? "moh.detailApprovedBody" : "moh.detailNotApprovedBody")}</p>
+            <Link href={`/blog/${MOH_POST_SLUG}`} className="mt-1 inline-block font-semibold text-brand-700 hover:underline">{t("moh.readMore")}</Link>
+          </div>
+        </div>
+      )}
       <div className="mb-6 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <p className="text-sm text-muted">{t("universities.programsIntro", { count: formatNumber(u.programs.length, locale) })}</p>
         <div className="flex flex-wrap items-center gap-2">
@@ -129,10 +141,10 @@ function Programs({ u, categories }: { u: UniversityWithRelations; categories: C
               <tbody>
                 {list.filter((p) => p.level === lvl).map((p) => (
                   <tr key={p.id} className="border-t border-border transition-colors hover:bg-brand-50/40">
-                    <td className="px-4 py-3 font-medium">{tx(p.name, locale)}{p.tuition_note && <span className="block text-xs font-normal text-muted">{tx(p.tuition_note, locale)}</span>}</td>
-                    <td className="px-4 py-3"><Badge variant={p.language === "tr" ? "outline" : "accent"}>{t(`common.${p.language}` as never)}</Badge></td>
-                    <td className="px-4 py-3 tabular">{t("common.years", { count: p.duration_years })}</td>
-                    <td className="px-4 py-3 text-end font-bold tabular">{p.tuition_usd === 0 ? t("common.free") : money.usd(p.tuition_usd)}</td>
+                    <td className="px-3 py-3 font-medium sm:px-4 min-w-36">{tx(p.name, locale)}{p.tuition_note && <span className="block text-xs font-normal text-muted">{tx(p.tuition_note, locale)}</span>}</td>
+                    <td className="px-3 py-3 sm:px-4"><Badge variant={p.language === "tr" ? "outline" : "accent"}>{t(`common.${p.language}` as never)}</Badge></td>
+                    <td className="px-3 py-3 tabular whitespace-nowrap sm:px-4">{t("common.years", { count: p.duration_years })}</td>
+                    <td className="px-3 py-3 text-end font-bold tabular whitespace-nowrap sm:px-4">{p.tuition_usd === 0 ? t("common.free") : money.usd(p.tuition_usd)}</td>
                   </tr>
                 ))}
               </tbody>

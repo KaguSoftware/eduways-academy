@@ -9,27 +9,29 @@ import { ConsultationForm } from "@/components/forms/consultation-form";
 import { Skeleton } from "@/components/ui/primitives";
 import { Button } from "@/components/ui/button";
 
+// Static + ISR: `?university=` is resolved on the client (names map below), so the page never goes dynamic.
+export const revalidate = 3600;
+
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "consultation" });
   return { title: t("title"), description: t("subtitle") };
 }
 
-export default async function ConsultationPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ university?: string }> }) {
+export default async function ConsultationPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
-  const { university } = await searchParams;
   setRequestLocale(locale);
   const t = await getTranslations();
   const loc = await getLocale();
   const repo = await getRepo();
-  const uni = university ? await repo.getUniversity(university) : null;
+  const names = Object.fromEntries((await repo.listUniversities()).map((u) => [u.slug, tx(u.name, loc)]));
 
   return (
     <>
       <PageHeader title={t("consultation.title")} subtitle={t("consultation.subtitle")} />
-      <section className="container-x grid gap-10 py-12 lg:grid-cols-[1fr_340px]">
+      <section className="container-x grid grid-cols-1 gap-10 py-12 lg:grid-cols-[minmax(0,1fr)_340px]">
         <Suspense fallback={<Skeleton className="h-[560px]" />}>
-          <ConsultationForm universityName={uni ? tx(uni.name, loc) : undefined} />
+          <ConsultationForm universityNames={names} />
         </Suspense>
         <aside className="space-y-4 lg:sticky lg:top-28 lg:self-start">
           {[

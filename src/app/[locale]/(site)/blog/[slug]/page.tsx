@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PostTags } from "@/components/blog/post-tag";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
@@ -9,7 +10,6 @@ import { formatDate, tx } from "@/lib/utils";
 import { CtaBanner } from "@/components/layout/page";
 import { Markdown } from "@/components/blog/markdown";
 import { ArticleJsonLd } from "@/components/seo/json-ld";
-import { Badge } from "@/components/ui/primitives";
 
 export const revalidate = 3600;
 
@@ -43,7 +43,7 @@ export default async function PostPage({ params }: { params: Promise<{ locale: s
         <div className="pointer-events-none absolute inset-0 bg-grid opacity-60 [mask-image:radial-gradient(70%_60%_at_50%_0%,black,transparent)]" />
         <div className="container-x relative max-w-4xl py-12 md:py-16">
           <nav className="mb-5 flex items-center gap-1.5 text-xs text-muted"><Link href="/" className="hover:text-brand-700">{t("nav.home")}</Link><span>/</span><Link href="/blog" className="hover:text-brand-700">{t("nav.blog")}</Link></nav>
-          <div className="flex flex-wrap gap-1.5">{p.tags.map((tag) => <Badge key={tag} variant="brand" className="font-en">{tag}</Badge>)}</div>
+          <PostTags tags={p.tags} />
           <h1 className="mt-4 text-3xl font-extrabold leading-tight tracking-tight text-brand-950 md:text-5xl">{tx(p.title, loc)}</h1>
           <p className="mt-4 text-base leading-8 text-muted md:text-lg">{tx(p.excerpt, loc)}</p>
           <p className="mt-5 flex flex-wrap items-center gap-4 text-xs text-muted"><span className="inline-flex items-center gap-1"><CalendarDays className="size-3.5" />{formatDate(p.published_at, loc)}</span><span className="inline-flex items-center gap-1"><Clock className="size-3.5" />{t("blog.readingTime", { minutes: p.reading_minutes ?? 5 })}</span><span>{p.author}</span></p>

@@ -1,0 +1,383 @@
+/*
+ * Eduways admin — design foundation.
+ *
+ * Language: Apple's grouped-list UI (Settings / Mail on macOS & iPadOS) wearing the Eduways brand.
+ *  - Structure comes from a heavy navy material (sidebar) against a light, cool grouped background.
+ *  - Content sits in inset groups: white, 14px radius, hairline separators — no borders, no
+ *    gradient cards, no glow. Colour is reserved for meaning (tint = brand blue, cyan = active,
+ *    red = destructive, green = live/published, amber = draft).
+ *  - Persian text NEVER gets letter-spacing (it breaks letter joining). Tracking rules below are
+ *    scoped to :lang(en) / .font-en.
+ *
+ * Every admin surface is inside `.adm` (set on the admin layout root). Tokens are prefixed --adm-.
+ */
+
+/* Everything lives in Tailwind's components layer so utility classes (ps-9, pe-16, …) can override it. */
+@layer components {
+
+
+.adm {
+  --adm-bg: #f3f5f9;               /* grouped background (systemGroupedBackground, cooled to brand) */
+  --adm-group: #ffffff;            /* inset group surface */
+  --adm-group-hover: #f7f9fc;
+  --adm-group-press: #eef2f8;
+  --adm-sep: rgb(14 42 92 / 0.09); /* hairline separator */
+  --adm-label: #0b1730;            /* primary label */
+  --adm-label-2: #5b6b85;          /* secondary label */
+  --adm-label-3: #8a97ad;          /* tertiary label / placeholders */
+  --adm-tint: #1c5fd6;             /* brand-600 — links, primary buttons, focus */
+  --adm-tint-press: #1a4fb0;
+  --adm-tint-soft: rgb(28 95 214 / 0.09);
+  --adm-cyan: #19aee5;             /* brand cyan — active indicator, highlights */
+  --adm-green: #12935f;
+  --adm-green-soft: rgb(18 147 95 / 0.1);
+  --adm-amber: #c27c0a;
+  --adm-amber-soft: rgb(217 140 14 / 0.12);
+  --adm-red: #d6404f;
+  --adm-red-soft: rgb(214 64 79 / 0.1);
+
+  /* Sidebar: heavy navy material — structure, not decoration */
+  --adm-side: #0b1f45;
+  --adm-side-2: #0e2a5c;
+  --adm-side-label: rgb(255 255 255 / 0.72);
+  --adm-side-label-dim: rgb(255 255 255 / 0.42);
+  --adm-side-active: rgb(255 255 255 / 0.1);
+  --adm-side-hover: rgb(255 255 255 / 0.05);
+
+  --adm-radius: 14px;              /* inset group */
+  --adm-radius-control: 10px;      /* inputs, buttons */
+  --adm-control-h: 40px;
+  --adm-shadow-group: 0 0 0 0.5px rgb(14 42 92 / 0.06), 0 1px 2px rgb(14 42 92 / 0.04);
+  --adm-shadow-float: 0 0 0 0.5px rgb(14 42 92 / 0.08), 0 12px 32px -8px rgb(14 42 92 / 0.22);
+
+  --adm-spring: cubic-bezier(0.22, 1, 0.36, 1); /* CSS stand-in for a critically damped spring */
+
+  background: var(--adm-bg);
+  color: var(--adm-label);
+  font-size: 15px;
+  line-height: 1.55;
+  font-feature-settings: "cv11", "ss03"; /* Inter: single-storey-free, open digits — quieter, SF-like */
+}
+
+/* Vazirmatn's tabular digits sit high and turn the zero into a stray dot — keep its proportional digits in fa. */
+html[lang="fa"] .adm .tabular-nums, html[lang="fa"] .adm-pop .tabular-nums { font-variant-numeric: normal !important; }
+
+/* ---------- Type scale (weight + size + leading as a set) ---------- */
+.adm-large-title { font-size: 1.875rem; line-height: 1.15; font-weight: 800; }
+.adm-title       { font-size: 1.25rem;  line-height: 1.3;  font-weight: 700; }
+.adm-headline    { font-size: 0.9375rem; line-height: 1.4; font-weight: 600; }
+.adm-body        { font-size: 0.9375rem; line-height: 1.55; }
+.adm-callout     { font-size: 0.875rem; line-height: 1.5; color: var(--adm-label-2); }
+.adm-footnote    { font-size: 0.8125rem; line-height: 1.45; color: var(--adm-label-2); }
+.adm-caption     { font-size: 0.75rem;  line-height: 1.4;  color: var(--adm-label-3); }
+/* Section label above an inset group (like "GENERAL" in Settings) — no uppercase/tracking in fa */
+.adm-section-label { font-size: 0.8125rem; font-weight: 600; color: var(--adm-label-2); padding-inline: 1rem; margin-block-end: 0.5rem; }
+
+html[dir="ltr"] .adm-large-title { letter-spacing: -0.022em; }
+html[dir="ltr"] .adm-title { letter-spacing: -0.015em; }
+html[dir="ltr"] .adm-caption { letter-spacing: 0.01em; }
+
+/* ---------- Inset grouped list ---------- */
+.adm-group {
+  background: var(--adm-group);
+  border-radius: var(--adm-radius);
+  box-shadow: var(--adm-shadow-group);
+  overflow: hidden;
+}
+/* A row inside a group. Separator is inset from the leading edge, like iOS. */
+.adm-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 48px;
+  padding: 0.625rem 1rem;
+}
+.adm-row + .adm-row::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 1rem;
+  inset-inline-end: 0;
+  height: 0.5px;
+  background: var(--adm-sep);
+}
+.adm-row[data-inset-icon] + .adm-row::before,
+.adm-row + .adm-row[data-inset-icon]::before { inset-inline-start: 3.25rem; }
+a.adm-row, button.adm-row { transition: background-color 120ms ease; cursor: pointer; text-align: start; width: 100%; }
+a.adm-row:hover, button.adm-row:hover { background: var(--adm-group-hover); }
+a.adm-row:active, button.adm-row:active { background: var(--adm-group-press); }
+
+/* Rounded square icon chip at the start of a row (Settings-style) */
+.adm-icon-chip {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 28px; height: 28px; border-radius: 7px; flex-shrink: 0;
+  color: #fff; background: var(--adm-tint);
+}
+.adm-icon-chip > svg { width: 16px; height: 16px; }
+
+/* ---------- Controls ---------- */
+.adm-input {
+  width: 100%;
+  min-height: var(--adm-control-h);
+  border-radius: var(--adm-radius-control);
+  background: #f4f6fa;
+  border: 0.5px solid transparent;
+  padding: 0.5rem 0.75rem;
+  color: var(--adm-label);
+  transition: background-color 120ms ease, box-shadow 160ms ease;
+}
+.adm-input::placeholder { color: var(--adm-label-3); }
+.adm-input:hover { background: #eef1f6; }
+.adm-input:focus, .adm-input:focus-within { outline: none; background: #fff; box-shadow: 0 0 0 3px var(--adm-tint-soft), 0 0 0 1px var(--adm-tint); }
+.adm-input[aria-invalid="true"] { box-shadow: 0 0 0 1px var(--adm-red); background: #fff; }
+
+.adm-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem;
+  min-height: 36px; padding: 0 0.9rem; border-radius: var(--adm-radius-control);
+  font-weight: 600; font-size: 0.875rem; white-space: nowrap;
+  transition: transform 100ms ease-out, background-color 120ms ease, opacity 120ms ease;
+  user-select: none;
+}
+.adm-btn:active:not(:disabled) { transform: scale(0.97); }
+.adm-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.adm-btn:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--adm-tint-soft), 0 0 0 1px var(--adm-tint); }
+.adm-btn-primary { background: var(--adm-tint); color: #fff; }
+.adm-btn-primary:hover:not(:disabled) { background: var(--adm-tint-press); }
+.adm-btn-plain { background: transparent; color: var(--adm-tint); }
+.adm-btn-plain:hover:not(:disabled) { background: var(--adm-tint-soft); }
+.adm-btn-gray { background: rgb(14 42 92 / 0.06); color: var(--adm-label); }
+.adm-btn-gray:hover:not(:disabled) { background: rgb(14 42 92 / 0.1); }
+.adm-btn-danger { background: var(--adm-red); color: #fff; }
+.adm-btn-danger-plain { background: transparent; color: var(--adm-red); }
+.adm-btn-danger-plain:hover:not(:disabled) { background: var(--adm-red-soft); }
+
+/* Status pill: dot + label, never a loud filled badge */
+.adm-pill { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.75rem; font-weight: 600; padding: 0.15rem 0.55rem; border-radius: 999px; white-space: nowrap; }
+.adm-pill::before { content: ""; width: 6px; height: 6px; border-radius: 999px; background: currentColor; }
+.adm-pill-green { color: var(--adm-green); background: var(--adm-green-soft); }
+.adm-pill-amber { color: var(--adm-amber); background: var(--adm-amber-soft); }
+.adm-pill-red   { color: var(--adm-red);   background: var(--adm-red-soft); }
+.adm-pill-blue  { color: var(--adm-tint);  background: var(--adm-tint-soft); }
+.adm-pill-gray  { color: var(--adm-label-2); background: rgb(14 42 92 / 0.06); }
+
+/* ---------- Floating chrome (translucent material, content scrolls under) ---------- */
+.adm-material {
+  background: rgb(243 245 249 / 0.78);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+}
+.adm-material-light {
+  background: rgb(255 255 255 / 0.82);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  box-shadow: var(--adm-shadow-float);
+}
+/* Scroll-edge effect instead of a hard divider: apply to a sticky bar; JS/scroll-state toggles data-scrolled */
+.adm-edge { transition: box-shadow 200ms ease; }
+.adm-edge[data-scrolled="true"] { box-shadow: 0 0.5px 0 var(--adm-sep); }
+
+/* ---------- Motion ---------- */
+@keyframes adm-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.adm-rise { animation: adm-rise 360ms var(--adm-spring) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .adm *, .adm *::before, .adm *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
+  .adm-btn:active:not(:disabled) { transform: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .adm-material, .adm-material-light { background: var(--adm-bg); backdrop-filter: none; -webkit-backdrop-filter: none; }
+}
+@media (prefers-contrast: more) {
+  .adm { --adm-sep: rgb(14 42 92 / 0.3); --adm-label-2: #3a4860; }
+  .adm-group { box-shadow: 0 0 0 1px rgb(14 42 92 / 0.35); }
+}
+
+/* ---- shell ---- */
+.adm-side { background: linear-gradient(180deg, var(--adm-side) 0%, var(--adm-side-2) 100%); color: var(--adm-side-label); }
+.adm-toolbar { inset-block-start: 52px; }
+@media (min-width: 1024px) { .adm-toolbar { inset-block-start: 0; } }
+
+.adm-nav-item {
+  position: relative; display: flex; align-items: center; gap: 0.7rem;
+  min-height: 36px; padding: 0 0.75rem; border-radius: 9px;
+  font-size: 14px; font-weight: 500; color: var(--adm-side-label);
+  transition: background-color 120ms ease, color 120ms ease; cursor: pointer;
+}
+.adm-nav-item:hover { background: var(--adm-side-hover); color: #fff; }
+.adm-nav-item:focus-visible { outline: 2px solid var(--adm-cyan); outline-offset: -2px; }
+.adm-nav-item[data-active="true"] { background: var(--adm-side-active); color: #fff; font-weight: 600; }
+.adm-nav-item[data-active="true"]::before {
+  content: ""; position: absolute; inset-inline-start: -0.75rem; inset-block: 8px; width: 3px;
+  border-radius: 0 3px 3px 0; background: var(--adm-cyan);
+}
+html[dir="rtl"] .adm-nav-item[data-active="true"]::before { border-radius: 3px 0 0 3px; }
+.adm-nav-icon { width: 18px; height: 18px; flex-shrink: 0; opacity: 0.8; }
+.adm-nav-item[data-active="true"] .adm-nav-icon { color: var(--adm-cyan); opacity: 1; }
+.adm-nav-count { font-size: 12px; font-weight: 700; padding: 0 7px; min-width: 22px; text-align: center; line-height: 20px; border-radius: 999px; background: var(--adm-cyan); color: #06223f; }
+.adm-scroll { scrollbar-width: none; }
+.adm-scroll::-webkit-scrollbar { display: none; }
+
+.adm-sheet-overlay { background: rgb(5 15 35 / 0.45); animation: adm-fade 200ms ease both; }
+.adm-sheet { animation: adm-sheet-in 320ms var(--adm-spring) both; }
+.adm-sheet[data-state="closed"] { animation: adm-sheet-out 200ms ease both; }
+@keyframes adm-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes adm-sheet-in { from { transform: translateX(-100%); } to { transform: none; } }
+@keyframes adm-sheet-out { from { transform: none; } to { transform: translateX(-100%); } }
+html[dir="rtl"] .adm-sheet { animation-name: adm-sheet-in-rtl; }
+html[dir="rtl"] .adm-sheet[data-state="closed"] { animation-name: adm-sheet-out-rtl; }
+@keyframes adm-sheet-in-rtl { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes adm-sheet-out-rtl { from { transform: none; } to { transform: translateX(100%); } }
+
+.adm-chip-filter { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 32px; padding: 0 0.7rem; border-radius: 999px; font-size: 13px; font-weight: 600; background: var(--adm-tint-soft); color: var(--adm-tint); }
+.adm-thumb { width: 40px; height: 40px; border-radius: 10px; object-fit: cover; background: #eef1f6; flex-shrink: 0; }
+.adm-input.adm-search { background: #fff; border-color: rgb(14 42 92 / 0.12); }
+.adm-input.adm-search:hover { background: #fff; border-color: rgb(14 42 92 / 0.2); }
+.adm-thumb-logo { object-fit: contain; padding: 4px; background: #fff; box-shadow: inset 0 0 0 0.5px rgb(0 0 0 / 0.1); }
+.adm-input[type="search"]::-webkit-search-cancel-button, .adm-input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; appearance: none; display: none; }
+.adm-sheet-group { background: var(--adm-group); border-radius: var(--adm-radius); box-shadow: var(--adm-shadow-group); overflow: hidden; }
+
+/* ---- editor ---- */
+.adm-field[data-row="true"] { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+/* Dialogs/popovers are portaled outside .adm, so they re-declare the tokens they use. */
+.adm-pop {
+  --adm-tint: #1c5fd6; --adm-tint-press: #1a4fb0; --adm-tint-soft: rgb(28 95 214 / 0.09);
+  --adm-red: #d6404f; --adm-red-soft: rgb(214 64 79 / 0.1);
+  --adm-label: #0b1730; --adm-label-2: #5b6b85; --adm-label-3: #8a97ad;
+  --adm-sep: rgb(14 42 92 / 0.09); --adm-group-hover: #f7f9fc; --adm-radius-control: 10px;
+  color: var(--adm-label); font-size: 15px; line-height: 1.55;
+}
+
+/* A form row inside an .adm-group. Short fields: label at start, control at end (>= md). */
+.adm-field { position: relative; display: grid; gap: 0.5rem 1rem; padding: 0.75rem 1rem; }
+.adm-field + .adm-field::before { content: ""; position: absolute; inset-block-start: 0; inset-inline-start: 1rem; inset-inline-end: 0; height: 0.5px; background: var(--adm-sep); }
+@media (min-width: 768px) {
+  .adm-field[data-inline="true"] { grid-template-columns: minmax(8rem, 14rem) minmax(0, 1fr); align-items: start; }
+  .adm-field[data-inline="true"][data-center="true"] { align-items: center; }
+  .adm-field [data-end="true"] { justify-self: end; }
+}
+.adm-field-label { font-weight: 500; font-size: 0.9375rem; color: var(--adm-label); }
+.adm-field-help { font-size: 0.8125rem; line-height: 1.45; color: var(--adm-label-2); margin-block-start: 0.125rem; }
+.adm-field-error { font-size: 0.8125rem; font-weight: 500; color: var(--adm-red); }
+.adm-field[data-invalid="true"] .adm-field-label { color: var(--adm-red); }
+.adm-lang { font-size: 0.6875rem; font-weight: 600; color: var(--adm-label-3); pointer-events: none; }
+.adm-textarea { min-height: 5.5rem; padding-block: 0.625rem; resize: none; field-sizing: content; line-height: 1.8; }
+.adm-chip { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 32px; padding: 0 0.75rem; border-radius: 999px; font-size: 0.8125rem; font-weight: 600; background: rgb(14 42 92 / 0.06); color: var(--adm-label); transition: background-color 120ms ease, transform 100ms ease-out; }
+.adm-chip:active { transform: scale(0.97); }
+.adm-chip[aria-pressed="true"] { background: var(--adm-tint-soft); color: var(--adm-tint); box-shadow: inset 0 0 0 1px var(--adm-tint); }
+.adm-icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 8px; color: var(--adm-label-2); transition: background-color 120ms ease, color 120ms ease; }
+.adm-icon-btn:hover:not(:disabled) { background: rgb(14 42 92 / 0.07); color: var(--adm-label); }
+.adm-icon-btn:disabled { opacity: 0.3; cursor: default; }
+@media (pointer: coarse) { .adm-icon-btn { width: 40px; height: 40px; } }
+.adm-icon-btn:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--adm-tint-soft), 0 0 0 1px var(--adm-tint); }
+.adm-item { display: flex; flex-direction: row; align-items: flex-start; gap: 0.25rem; border-radius: 12px; background: #f7f9fc; box-shadow: inset 0 0 0 0.5px var(--adm-sep); padding: 0.375rem; }
+/* List item controls: one compact horizontal cluster at the row end, top-aligned with the first field. */
+.adm-item-actions { display: flex; flex-direction: row; align-items: center; gap: 0; flex-shrink: 0; padding-top: 0.125rem; }
+.adm-item-actions .adm-icon-btn { width: 34px; height: 34px; }
+@media (pointer: coarse) { .adm-item-actions .adm-icon-btn { width: 36px; height: 40px; } }
+
+/* ---- content language switch + translation hints ---- */
+.adm-btn[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; }
+.adm-btn[aria-disabled="true"]:active { transform: none; }
+.adm-btn-sm { min-height: 32px; padding: 0 0.7rem; font-size: 0.8125rem; }
+.adm-count { display: inline-flex; align-items: center; justify-content: center; min-width: 1.25rem; height: 1.25rem; padding: 0 0.35rem; border-radius: 999px; font-size: 0.6875rem; font-weight: 700; line-height: 1; background: var(--adm-amber-soft); color: var(--adm-amber); }
+.adm-hint { display: flex; align-items: flex-start; gap: 0.75rem; margin-block-start: 0.5rem; padding-block: 0.25rem; padding-inline: 0.75rem 0; border-inline-start: 2px solid var(--adm-amber); }
+.adm-hint-title { font-size: 0.75rem; font-weight: 600; color: var(--adm-amber); }
+.adm-hint-src { font-size: 0.8125rem; line-height: 1.5; color: var(--adm-label-2); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.adm-drop { border: 1.5px dashed rgb(14 42 92 / 0.2); border-radius: 12px; transition: background-color 120ms ease, border-color 120ms ease; }
+.adm-drop[data-over="true"] { border-color: var(--adm-tint); background: var(--adm-tint-soft); }
+.adm-savebar { position: fixed; inset-inline: 0; bottom: 1rem; z-index: 40; display: flex; justify-content: center; padding-inline: 1rem; pointer-events: none; }
+@media (min-width: 1024px) { .adm-savebar { padding-inline-start: calc(var(--adm-sidebar-w, 256px) + 1rem); } }
+.adm-savebar > * { pointer-events: auto; }
+
+
+/* ---- system feedback: skeletons, route fade, offline banner, error panel (admin speed/resilience task) ---- */
+@keyframes adm-sk { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+.adm-sk { display: block; border-radius: 8px; background: rgb(14 42 92 / 0.08); animation: adm-sk 1.4s ease-in-out infinite; }
+.adm-sk-chip { width: 28px; height: 28px; border-radius: 7px; flex-shrink: 0; }
+.adm-sk-thumb { width: 40px; height: 40px; border-radius: 10px; flex-shrink: 0; }
+/* Opacity-only route fade: no movement, so nothing can shift layout. */
+@keyframes adm-fade { from { opacity: 0.55; } to { opacity: 1; } }
+.adm-fade { animation: adm-fade 140ms ease-out both; }
+@keyframes adm-banner-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+.adm-banner { animation: adm-banner-in 260ms var(--adm-spring) both; }
+@media (prefers-reduced-motion: reduce) { .adm-sk { animation: none; } .adm-fade, .adm-banner { animation: none; } }
+
+/* ---- list pages: rows, badges, summary chips, menus, hover card, bulk bar ---- */
+/* The row is a div; its title link stretches over the whole row, controls sit above it (z-10). */
+.adm-lrow { transition: background-color 120ms ease; }
+.adm-lrow:hover { background: var(--adm-group-hover); }
+.adm-lrow[data-selected="true"] { background: var(--adm-tint-soft); }
+.adm-lrow-link { color: inherit; }
+.adm-lrow-link::after { content: ""; position: absolute; inset: 0; }
+.adm-lrow-link:focus-visible { outline: none; }
+.adm-lrow-link:focus-visible::after { box-shadow: inset 0 0 0 2px var(--adm-tint); }
+.adm-lrow-link:active::after { background: var(--adm-group-press); opacity: 0.6; }
+@media (hover: hover) {
+  .adm-lrow-actions { opacity: 0; transition: opacity 140ms ease; }
+  .adm-lrow:hover .adm-lrow-actions, .adm-lrow:focus-within .adm-lrow-actions { opacity: 1; }
+  .adm-togchip[data-on="false"] { opacity: 0; }
+  .adm-lrow:hover .adm-togchip, .adm-lrow:focus-within .adm-togchip { opacity: 1; }
+}
+.adm-icon-btn-danger:hover:not(:disabled) { background: var(--adm-red-soft); color: var(--adm-red); }
+
+.adm-badge { display: inline-flex; align-items: center; min-height: 20px; padding: 0 0.5rem; border-radius: 6px; font-size: 0.6875rem; font-weight: 600; white-space: nowrap; }
+.adm-badge-blue  { color: var(--adm-tint);  background: var(--adm-tint-soft); }
+.adm-badge-green { color: var(--adm-green); background: var(--adm-green-soft); }
+.adm-badge-amber { color: var(--adm-amber); background: var(--adm-amber-soft); }
+.adm-badge-gray  { color: var(--adm-label-2); background: rgb(14 42 92 / 0.06); }
+/* Desktop toggle chip for secondary flags: filled when on, ghost (visible on row hover) when off. */
+.adm-togchip { display: inline-flex; align-items: center; min-height: 22px; padding: 0 0.55rem; border-radius: 6px; font-size: 0.6875rem; font-weight: 600; white-space: nowrap; transition: background-color 120ms ease, color 120ms ease, opacity 140ms ease, transform 100ms ease-out; }
+.adm-togchip:active { transform: scale(0.96); }
+.adm-togchip[data-on="true"] { color: var(--adm-tint); background: var(--adm-tint-soft); }
+.adm-togchip[data-on="false"] { color: var(--adm-label-2); box-shadow: inset 0 0 0 1px var(--adm-sep); }
+.adm-togchip[data-on="false"]:hover { background: rgb(14 42 92 / 0.05); }
+.adm-togchip:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--adm-tint-soft), 0 0 0 1px var(--adm-tint); }
+
+.adm-sumchip { display: inline-flex; flex-shrink: 0; align-items: center; gap: 0.4rem; min-height: 36px; padding: 0 0.85rem; border-radius: 999px; font-size: 0.8125rem; font-weight: 500; color: var(--adm-label-2); background: #fff; box-shadow: var(--adm-shadow-group); transition: background-color 120ms ease, color 120ms ease, transform 100ms ease-out; }
+.adm-sumchip > span:first-child { color: var(--adm-label); }
+.adm-sumchip:active { transform: scale(0.97); }
+.adm-sumchip[aria-pressed="true"] { background: var(--adm-tint); color: #fff; }
+.adm-sumchip[aria-pressed="true"] > span:first-child { color: #fff; }
+.adm-sumchip:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--adm-tint-soft), 0 0 0 1px var(--adm-tint); }
+
+.adm-switch-hit::after { content: ""; position: absolute; inset: -8px; }
+.adm-bulkbtn { min-height: 40px; padding-inline: 0.65rem; }
+@media (max-width: 639px) { .adm-bulkbtn { padding-inline: 0.35rem; font-size: 0.8125rem; gap: 0.3rem; white-space: nowrap; } }
+/* Toasts ride above the floating bulk bar instead of covering it. */
+.adm-toaster { transition: bottom 220ms var(--adm-spring, ease); }
+body:has(.adm-bulkbar) .adm-toaster { bottom: 7.5rem; }
+@media (min-width: 640px) { body:has(.adm-bulkbar) .adm-toaster { bottom: 5.5rem; } }
+
+/* Row menu + hover card are portaled out of .adm, so they ride on .adm-pop's tokens. */
+.adm-menu, .adm-hover { z-index: 100; background: #fff; border-radius: 14px; box-shadow: var(--adm-shadow-float, 0 0 0 0.5px rgb(14 42 92 / 0.08), 0 12px 32px -8px rgb(14 42 92 / 0.22)); outline: none; transform-origin: var(--radix-dropdown-menu-content-transform-origin, var(--radix-hover-card-content-transform-origin)); animation: adm-pop-in 160ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.adm-menu { min-width: 13rem; padding: 0.375rem; }
+.adm-hover { width: min(20rem, calc(100vw - 2rem)); overflow: hidden; padding: 0; }
+.adm-menu[data-state="closed"], .adm-hover[data-state="closed"] { animation: adm-pop-out 110ms ease both; }
+@keyframes adm-pop-in { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: none; } }
+@keyframes adm-pop-out { from { opacity: 1; } to { opacity: 0; transform: scale(0.97); } }
+.adm-menu-item { display: flex; align-items: center; gap: 0.625rem; min-height: 38px; padding: 0 0.625rem; border-radius: 9px; font-size: 0.9375rem; color: var(--adm-label); cursor: pointer; outline: none; user-select: none; }
+.adm-menu-item > svg { width: 16px; height: 16px; flex-shrink: 0; color: var(--adm-label-2); }
+.adm-menu-item[data-highlighted] { background: rgb(14 42 92 / 0.06); }
+.adm-menu-item[data-disabled] { opacity: 0.4; pointer-events: none; }
+.adm-menu-danger, .adm-menu-danger > svg { color: var(--adm-red); }
+.adm-menu-danger[data-highlighted] { background: var(--adm-red-soft); }
+.adm-menu-sep { height: 0.5px; margin: 0.25rem 0.5rem; background: var(--adm-sep); }
+@media (pointer: coarse) { .adm-menu-item { min-height: 44px; } }
+
+} /* end @layer components */
+
+/* ---- record editor: lift toasts above the floating save bar (QA) ---- */
+body:has(.adm-savebar [role="region"]) .adm-toaster { bottom: 5.25rem; }
+@media (min-width: 1024px) { body:has(.adm-savebar [role="region"]) .adm-toaster { bottom: 5.5rem; } }
+/* content-language bar: comfortable touch targets without growing the sticky toolbar much */
+.adm-langbar [role="radio"] { min-height: 36px; padding-inline: 0.9rem; }
+@media (pointer: coarse) { .adm-langbar .adm-btn { min-height: 40px; } }
+/* Browser autofill must not paint a white/blue box inside grouped rows (it made the login fields look misaligned). */
+.adm input:-webkit-autofill,
+.adm input:-webkit-autofill:hover,
+.adm input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--adm-label);
+  caret-color: var(--adm-label);
+  transition: background-color 600000s 0s, color 600000s 0s;
+}

@@ -36,7 +36,6 @@ export function adminText(t: Msg, table: string) {
       const k = suffix(f);
       if (f.help) return pick(`admin.tableFieldHelp.${table}.${k}`, `admin.fieldHelp.${k}`);
       if (f.key === "id") return t("admin.idHint");
-      if (f.type === "i18n-md") return t("admin.markdownHint");
       return undefined;
     },
     option: (f: FieldSpec, value: string) => pick(`admin.options.${suffix(f)}.${value}`, `common.${value}`, value),

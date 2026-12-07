@@ -46,9 +46,9 @@ for (const locale of LOCALES) {
     check(`table "${table}" label`, A.label());
     check(`table "${table}" singular`, A.singular());
     for (const s of SECTIONS) check(`section "${s}"`, A.section(s));
-    for (const f of spec.fields) {
+    for (const f of spec.fields.filter((x) => !x.hidden)) {
       check(`${table}.${f.key} label`, A.field(f));
-      if (f.help || f.key === "id" || f.type === "i18n-md") check(`${table}.${f.key} help`, A.help(f));
+      if (f.help) check(`${table}.${f.key} help`, A.help(f));
       for (const v of f.options ?? []) check(`${table}.${f.key} option "${v}"`, A.option(f, v));
     }
     // Columns shown in the list view must exist as fields, or the page renders an empty header.

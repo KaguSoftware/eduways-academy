@@ -7,11 +7,15 @@ import type { SearchHit } from "@/components/layout/command-search";
 
 export const revalidate = 3600;
 
+// Reading `req.url` makes this handler dynamic (the `revalidate` export above is then inert), so cache at the CDN/browser
+// instead: results only change when content changes. Short s-maxage because admin saves can't purge this path.
+const CACHE = { "Cache-Control": "public, max-age=60, s-maxage=600, stale-while-revalidate=86400" };
+
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const q = (searchParams.get("q") ?? "").trim();
   const locale = searchParams.get("locale") === "en" ? "en" : "fa";
-  if (q.length < 2) return NextResponse.json([]);
+  if (q.length < 2) return NextResponse.json([], { headers: CACHE });
 
   const money = createMoney(await getTranslations({ locale }), locale);
   const repo = await getRepo();
@@ -36,5 +40,5 @@ export async function GET(req: Request) {
       .slice(0, 4)
       .map((d) => ({ type: "district" as const, title: tx(d.name, locale), subtitle: undefined, href: `/districts/${d.slug}` })),
   ];
-  return NextResponse.json(hits);
+  return NextResponse.json(hits, { headers: CACHE });
 }

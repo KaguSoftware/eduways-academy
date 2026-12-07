@@ -18,6 +18,7 @@ import { useMoney } from "@/lib/money";
 import { Tooltip } from "@/components/ui/primitives";
 import { logoAspect, logoPlate, logoShape } from "@/data/seed/university-logos";
 import { useCompare } from "./compare-context";
+import { MohBadge } from "./moh-badge";
 
 /**
  * Optical size-matching: a 5:1 wordmark drawn at the same cap height as a disc reads far
@@ -260,6 +261,12 @@ export function UniversityCard({
                     </Tooltip>
                 </div>
             </div>
+
+            {u.moh_approved && (
+                <div className="relative z-10 mt-3 flex">
+                    <MohBadge compact />
+                </div>
+            )}
 
             {!compact && (
                 <p className="mt-4 line-clamp-2 text-sm leading-6 text-muted">

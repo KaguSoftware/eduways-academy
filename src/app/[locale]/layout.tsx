@@ -9,7 +9,7 @@ import { DirectionProvider } from "@/components/ui/direction";
 import { siteUrl } from "@/lib/utils";
 import "../globals.css";
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
+const inter = Inter({ subsets: ["latin"], axes: ["opsz"], variable: "--font-inter", display: "swap" });
 const vazirmatn = Vazirmatn({ subsets: ["arabic", "latin"], variable: "--font-vazirmatn", display: "swap" });
 
 export function generateStaticParams() {

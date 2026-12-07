@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Image from "next/image";
+import dynamic from "next/dynamic";
 import { useTranslations, useLocale } from "next-intl";
 import { Link, usePathname } from "@/i18n/navigation";
 import { Search, ChevronDown, Speech, ArrowRight } from "lucide-react";
@@ -9,7 +10,8 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTrigger, Popover, PopoverContent, PopoverTrigger } from "@/components/ui/primitives";
 import { LocaleSwitcher } from "./locale-switcher";
-import { CommandSearch } from "./command-search";
+// cmdk + its dialog are only needed once someone opens search (click or ⌘K); keep them out of every page's initial JS.
+const CommandSearch = dynamic(() => import("./command-search").then((m) => m.CommandSearch), { ssr: false });
 
 const NAV = [
   { key: "universities", href: "/universities" },
@@ -36,7 +38,9 @@ export function Header() {
   const pathname = usePathname();
   const [scrolled, setScrolled] = React.useState(false);
   const [searchOpen, setSearchOpen] = React.useState(false);
+  const [searchMounted, setSearchMounted] = React.useState(false);
   const [menuOpen, setMenuOpen] = React.useState(false);
+  React.useEffect(() => { if (searchOpen) setSearchMounted(true); }, [searchOpen]);
 
   React.useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
@@ -148,7 +152,7 @@ export function Header() {
         </div>
       </div>
       <MobilePanel open={menuOpen} onNavigate={() => setMenuOpen(false)} isActive={isActive} />
-      <CommandSearch open={searchOpen} onOpenChange={setSearchOpen} locale={locale} />
+      {(searchOpen || searchMounted) && <CommandSearch open={searchOpen} onOpenChange={setSearchOpen} locale={locale} />}
     </header>
   );
 }

@@ -13,6 +13,7 @@ import { UniversityLogo, UniversityCard } from "@/components/university/universi
 import { UniversityJsonLd, BreadcrumbJsonLd } from "@/components/seo/json-ld";
 import { Button } from "@/components/ui/button";
 import { Badge, Skeleton } from "@/components/ui/primitives";
+import { MohBadge } from "@/components/university/moh-badge";
 import { CompareToggle } from "@/components/university/compare-toggle";
 import { slimUniversity } from "@/lib/dto";
 
@@ -77,6 +78,7 @@ export default async function UniversityPage({ params }: { params: Promise<{ loc
               <div>
                 <div className="flex flex-wrap gap-1.5">
                   <Badge variant={u.type === "public" ? "success" : "accent"}>{t(`common.${u.type}`)}</Badge>
+                  {u.moh_approved && <MohBadge />}
                   {u.best_rank && <Badge variant="dark">#{formatNumber(u.best_rank, locale)} TR</Badge>}
                   {u.eduways_discount_pct ? <Badge variant="success"><BadgePercent className="size-3" />{t("common.upTo")} {formatNumber(u.eduways_discount_pct, locale)}{t("common.percent")} {t("common.discount")}</Badge> : null}
                 </div>

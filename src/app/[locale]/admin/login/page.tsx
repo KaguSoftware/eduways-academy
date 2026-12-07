@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { getStaff } from "@/lib/admin/auth";
+import { AuthShell } from "@/components/admin/auth-shell";
 import { LoginForm } from "@/components/admin/login-form";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -15,9 +16,5 @@ export default async function AdminLoginPage({ params }: { params: Promise<{ loc
   setRequestLocale(locale);
   const staff = await getStaff();
   if (staff) redirect(`${locale === "fa" ? "" : `/${locale}`}/admin`);
-  return (
-    <div className="flex min-h-screen items-center justify-center p-6">
-      <Suspense><LoginForm /></Suspense>
-    </div>
-  );
+  return <AuthShell><Suspense><LoginForm /></Suspense></AuthShell>;
 }
