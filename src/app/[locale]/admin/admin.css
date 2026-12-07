@@ -381,3 +381,13 @@ body:has(.adm-savebar [role="region"]) .adm-toaster { bottom: 5.25rem; }
   caret-color: var(--adm-label);
   transition: background-color 600000s 0s, color 600000s 0s;
 }
+/* Sidebar footer: icon-only secondary actions (labels in tooltips). */
+.adm-side-icon {
+  display: inline-flex; align-items: center; justify-content: center; flex: 1 1 0; height: 40px;
+  border-radius: 10px; color: var(--adm-side-label);
+  transition: background-color 160ms ease, color 160ms ease, transform 120ms ease;
+}
+.adm-side-icon:hover, .adm-side-icon[data-active="true"] { background: rgba(255,255,255,0.08); color: #fff; }
+.adm-side-icon:active { transform: scale(0.94); }
+.adm-side-icon:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--adm-cyan); }
+.adm-side-icon:disabled { opacity: 0.5; }

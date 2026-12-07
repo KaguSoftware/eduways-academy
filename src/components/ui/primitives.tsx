@@ -352,14 +352,15 @@ export function PopoverContent({ className, ...props }: React.ComponentProps<typ
 export function TooltipProvider(props: React.ComponentProps<typeof RxTooltip.Provider>) {
   return <RxTooltip.Provider delayDuration={200} {...props} />;
 }
-export function Tooltip({ content, children, side }: { content: React.ReactNode; children: React.ReactNode; side?: "top" | "bottom" | "left" | "right" }) {
+export function Tooltip({ content, children, side, tone = "dark" }: { content: React.ReactNode; children: React.ReactNode; side?: "top" | "bottom" | "left" | "right"; tone?: "dark" | "light" }) {
+  const light = tone === "light";
   return (
     <RxTooltip.Root>
       <RxTooltip.Trigger asChild>{children}</RxTooltip.Trigger>
       <RxTooltip.Portal>
-        <RxTooltip.Content side={side} sideOffset={6} className="z-[100] max-w-xs rounded-xl bg-brand-900 px-3 py-2 text-xs font-medium text-white shadow-lg animate-in fade-in zoom-in-95">
+        <RxTooltip.Content side={side} sideOffset={6} className={cn("z-[100] max-w-xs rounded-xl px-3 py-2 text-xs font-medium shadow-lg animate-in fade-in zoom-in-95", light ? "bg-white text-brand-900" : "bg-brand-900 text-white")}>
           {content}
-          <RxTooltip.Arrow className="fill-brand-900" />
+          <RxTooltip.Arrow className={light ? "fill-white" : "fill-brand-900"} />
         </RxTooltip.Content>
       </RxTooltip.Portal>
     </RxTooltip.Root>

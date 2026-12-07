@@ -9,6 +9,7 @@ import { Menu, X, ExternalLink, Globe, KeyRound } from "lucide-react";
 import { NAV_GROUPS, navKey } from "./shell/nav-config";
 import { SignOutButton } from "./sign-out";
 import { formatNumber } from "@/lib/utils";
+import { Tooltip } from "@/components/ui/primitives";
 
 interface Props { email: string; role: "admin" | "editor"; newLeads: number }
 
@@ -86,10 +87,21 @@ function Footer({ email, role }: { email: string; role: "admin" | "editor" }) {
           <p className="text-xs text-[var(--adm-side-label-dim)]">{role === "admin" ? t("roleAdmin") : t("roleEditor")}</p>
         </div>
       </div>
-      <a href={locale === "fa" ? "/" : `/${locale}`} target="_blank" rel="noopener" className="adm-nav-item"><ExternalLink className="adm-nav-icon" />{t("viewSite")}</a>
-      <Link href={pathname as never} locale={other} className="adm-nav-item"><Globe className="adm-nav-icon" /><span className={other === "fa" ? "text-[15px]" : "font-en"}>{other === "fa" ? "فارسی" : "English"}</span></Link>
-      <Link href={"/admin/reset" as never} className="adm-nav-item" data-active={pathname === "/admin/reset"}><KeyRound className="adm-nav-icon" />{t("changePassword")}</Link>
-      <SignOutButton label={t("signOut")} className="adm-nav-item w-full text-start" />
+      {/* Secondary actions: one compact icon row; names appear on hover/focus (and are the accessible labels). */}
+      <div className="flex items-center justify-between gap-1 px-1.5">
+        <Tooltip content={t("viewSite")} side="top" tone="light">
+          <a href={locale === "fa" ? "/" : `/${locale}`} target="_blank" rel="noopener" aria-label={t("viewSite")} className="adm-side-icon"><ExternalLink className="size-[18px]" /></a>
+        </Tooltip>
+        <Tooltip content={<span className={other === "fa" ? "" : "font-en"}>{other === "fa" ? "فارسی" : "English"}</span>} side="top" tone="light">
+          <Link href={pathname as never} locale={other} aria-label={other === "fa" ? "فارسی" : "English"} className="adm-side-icon"><Globe className="size-[18px]" /></Link>
+        </Tooltip>
+        <Tooltip content={t("changePassword")} side="top" tone="light">
+          <Link href={"/admin/reset" as never} aria-label={t("changePassword")} className="adm-side-icon" data-active={pathname === "/admin/reset"}><KeyRound className="size-[18px]" /></Link>
+        </Tooltip>
+        <Tooltip content={t("signOut")} side="top" tone="light">
+          <SignOutButton iconOnly label={t("signOut")} className="adm-side-icon" />
+        </Tooltip>
+      </div>
     </div>
   );
 }
