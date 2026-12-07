@@ -34,8 +34,11 @@ export function applyUniversityFilters(list: UniversityWithRelations[], f: Unive
 }
 
 export function applyProgramFilters(list: Program[], unis: University[], f: ProgramFilters = {}) {
+  // Only programs of published universities (callers pass the published list).
+  const live = new Set(unis.map((u) => u.id));
   return list
     .filter((p) => {
+      if (!live.has(p.university_id)) return false;
       if (f.level && p.level !== f.level) return false;
       if (f.language && p.language !== f.language && !(f.language === "en" && p.language === "tr-en")) return false;
       if (f.category && p.category_id !== f.category && p.category_id !== `cat-${f.category}`) return false;
@@ -64,7 +67,7 @@ export const seedRepo: Repo = {
   async getUniversitiesByIds(ids) {
     return ids.map((id) => hydrated.find((u) => u.id === id || u.slug === id)).filter((u): u is UniversityWithRelations => !!u);
   },
-  async listPrograms(f) { return applyProgramFilters(programs, universities, f); },
+  async listPrograms(f) { return applyProgramFilters(programs, universities.filter((u) => u.status === "published"), f); },
   async listScholarships() { return scholarships; },
   async listRankings() { return rankings; },
   async listRequirements(universityId) { return requirements.filter((r) => r.university_id === universityId); },

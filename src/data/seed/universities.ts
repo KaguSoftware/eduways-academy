@@ -11,7 +11,6 @@ const u = (x: U): University => ({
   id: `uni-${x.slug}`,
   city: "istanbul",
   currency: "USD",
-  status: "published",
   cover_url: x.cover_url ?? null,
   highlights: [],
   eduways_discount_pct: null,
@@ -19,6 +18,8 @@ const u = (x: U): University => ({
   ...x,
   // after the spread so the slug fallback still applies when an entry omits it
   logo_url: x.logo_url ?? universityLogo(x.slug),
+  // Client decision (2026-12-07): only Ministry-of-Health-approved universities are live; the rest stay as drafts in the admin.
+  status: x.moh_approved ? "published" : "draft",
 });
 
 /**
